@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hm_traders_app
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URI=postgres://postgres:password@postgres:5432/hm_traders
+      - PAYLOAD_SECRET=${PAYLOAD_SECRET:-fallback-secret-key-123456}
+      - MEILISEARCH_HOST=http://meilisearch:7700
+      - MEILISEARCH_MASTER_KEY=${MEILISEARCH_MASTER_KEY:-masterKey123!}
+      - NEXT_PUBLIC_STORE_WHATSAPP=${NEXT_PUBLIC_STORE_WHATSAPP:-+923001234567}
+      - DEFAULT_ADVANCE_PERCENTAGE=${DEFAULT_ADVANCE_PERCENTAGE:-15}
+    depends_on:
+      - postgres
+      - meilisearch
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: hm_traders_postgres
+    environment:
+      POSTGRES_DB: hm_traders
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.7.0
+    container_name: hm_traders_meilisearch
+    environment:
+      MEILI_MASTER_KEY: masterKey123!
+    ports:
+      - "7700:7700"
+    volumes:
+      - meili_data:/meili_data
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  meili_data:
