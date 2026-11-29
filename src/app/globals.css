@@ -2,12 +2,26 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --color-ink-navy: #14213D;
+  --color-accent-orange: #F26B1D;
+  --color-surface-paper: #F4F5F8;
+  --color-surface-white: #FFFFFF;
+  --color-text-secondary: #5B6577;
+  --color-line-default: #E2E5EC;
+  --color-status-fits: #1B9A5B;
+  --color-status-nofit: #D64545;
+  --color-status-confirm: #D97706;
+  --color-status-confirm-light: #FFFBEB;
+  --color-brand-whatsapp: #25D366;
+}
+
 body {
-  font-family: 'DM Sans', sans-serif;
-  background-color: #F4F5F8;
-  color: #14213D;
+  font-family: var(--font-sans), sans-serif;
+  background-color: var(--color-surface-paper);
+  color: var(--color-ink-navy);
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: 'Barlow Condensed', sans-serif;
+  font-family: var(--font-barlow), sans-serif;
 }

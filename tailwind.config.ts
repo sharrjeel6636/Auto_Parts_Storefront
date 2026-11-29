@@ -10,32 +10,34 @@ const config: Config = {
     extend: {
       colors: {
         ink: {
-          navy: '#14213D',
+          navy: 'var(--color-ink-navy, #14213D)',
         },
         accent: {
-          orange: '#F26B1D',
+          orange: 'var(--color-accent-orange, #F26B1D)',
         },
         surface: {
-          paper: '#F4F5F8',
-          white: '#FFFFFF',
+          paper: 'var(--color-surface-paper, #F4F5F8)',
+          white: 'var(--color-surface-white, #FFFFFF)',
         },
         text: {
-          secondary: '#5B6577',
+          secondary: 'var(--color-text-secondary, #5B6577)',
         },
         line: {
-          default: '#E2E5EC',
+          default: 'var(--color-line-default, #E2E5EC)',
         },
         status: {
-          fits: '#1B9A5B',
-          nofit: '#D64545',
+          fits: 'var(--color-status-fits, #1B9A5B)',
+          nofit: 'var(--color-status-nofit, #D64545)',
+          confirm: 'var(--color-status-confirm, #D97706)',
+          'confirm-light': 'var(--color-status-confirm-light, #FFFBEB)',
         },
         brand: {
-          whatsapp: '#25D366',
+          whatsapp: 'var(--color-brand-whatsapp, #25D366)',
         },
       },
       fontFamily: {
-        barlow: ['"Barlow Condensed"', 'sans-serif'],
-        sans: ['"DM Sans"', 'sans-serif'],
+        barlow: ['var(--font-barlow)', 'sans-serif'],
+        sans: ['var(--font-sans)', 'sans-serif'],
       },
       borderRadius: {
         'card': '16px',
