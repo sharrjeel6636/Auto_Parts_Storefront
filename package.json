@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "db:migrate": "payload migrate",
-    "seed": "node dist/seed.js"
+    "seed": "tsx src/seed.ts"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "^3.0.0",

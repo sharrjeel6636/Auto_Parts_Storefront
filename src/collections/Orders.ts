@@ -3,43 +3,103 @@ import type { CollectionConfig } from 'payload'
 export const Orders: CollectionConfig = {
   slug: 'orders',
   admin: {
-    useAsTitle: 'id',
-    defaultColumns: ['id', 'customerName', 'phone', 'total', 'paymentMethod', 'paymentStatus', 'orderStatus', 'createdAt'],
+    useAsTitle: 'number',
+    defaultColumns: ['number', 'customer', 'status', 'payment_status', 'totals'],
   },
   access: {
     read: () => true,
     create: () => true,
+    update: ({ req: { user } }) => {
+      if (!user) return false
+      return ['admin', 'orders'].includes(user.role)
+    },
+    delete: ({ req: { user } }) => {
+      if (!user) return false
+      return user.role === 'admin'
+    },
   },
   fields: [
     {
-      name: 'customerName',
+      name: 'number',
       type: 'text',
+      required: true,
+      unique: true,
+      index: true,
+    },
+    {
+      name: 'customer',
+      type: 'relationship',
+      relationTo: 'customers',
+      required: true,
+      index: true,
+    },
+    {
+      name: 'vehicle',
+      type: 'relationship',
+      relationTo: 'vehicles',
+    },
+    {
+      name: 'status',
+      type: 'select',
+      options: [
+        { label: 'Pending', value: 'pending' },
+        { label: 'Confirmed', value: 'confirmed' },
+        { label: 'Processing', value: 'processing' },
+        { label: 'Shipped', value: 'shipped' },
+        { label: 'Delivered', value: 'delivered' },
+        { label: 'Cancelled', value: 'cancelled' },
+      ],
+      defaultValue: 'pending',
       required: true,
     },
     {
-      name: 'phone',
-      type: 'text',
-      required: true, // Pakistani mobile number validation
-    },
-    {
-      name: 'shippingAddress',
-      type: 'textarea',
+      name: 'payment_method',
+      type: 'select',
+      options: [
+        { label: 'Cash on Delivery', value: 'cod' },
+        { label: 'Bank Transfer', value: 'bank_transfer' },
+      ],
+      defaultValue: 'cod',
       required: true,
     },
     {
-      name: 'city',
-      type: 'text',
+      name: 'payment_status',
+      type: 'select',
+      options: [
+        { label: 'Pending', value: 'pending' },
+        { label: 'Advance Paid', value: 'advance_paid' },
+        { label: 'Paid in Full', value: 'paid' },
+        { label: 'Failed', value: 'failed' },
+      ],
+      defaultValue: 'pending',
       required: true,
     },
     {
-      name: 'vehicleSnapshot',
-      type: 'json',
-      required: true, // Frozen Make, Model, Year, Engine at order time
+      name: 'totals',
+      type: 'number',
+      required: true,
+    },
+    {
+      name: 'advance_required',
+      type: 'number',
+      defaultValue: 0,
+    },
+    {
+      name: 'advance_paid',
+      type: 'number',
+      defaultValue: 0,
+    },
+    {
+      name: 'courier',
+      type: 'text',
+    },
+    {
+      name: 'tracking',
+      type: 'text',
     },
     {
       name: 'items',
       type: 'array',
-      required: true,
       fields: [
         {
           name: 'part',
@@ -50,74 +110,19 @@ export const Orders: CollectionConfig = {
         {
           name: 'quantity',
           type: 'number',
+          defaultValue: 1,
           required: true,
         },
         {
-          name: 'frozenPrice',
+          name: 'price',
           type: 'number',
           required: true,
         },
         {
-          name: 'frozenFitStatus',
+          name: 'fit_status_at_order',
           type: 'text',
-          required: true,
         },
       ],
-    },
-    {
-      name: 'subtotal',
-      type: 'number',
-      required: true,
-    },
-    {
-      name: 'shippingFee',
-      type: 'number',
-      required: true,
-      defaultValue: 300, // PKR
-    },
-    {
-      name: 'advanceRequired',
-      type: 'number',
-      required: true,
-      defaultValue: 0,
-    },
-    {
-      name: 'total',
-      type: 'number',
-      required: true,
-    },
-    {
-      name: 'paymentMethod',
-      type: 'select',
-      options: [
-        { label: 'Cash on Delivery (COD)', value: 'cod' },
-        { label: 'Bank Transfer', value: 'bank_transfer' },
-      ],
-      required: true,
-    },
-    {
-      name: 'paymentStatus',
-      type: 'select',
-      options: [
-        { label: 'Pending Advance', value: 'pending_advance' },
-        { label: 'Advance Paid', value: 'advance_paid' },
-        { label: 'COD Pending', value: 'cod_pending' },
-      ],
-      defaultValue: 'pending_advance',
-      required: true,
-    },
-    {
-      name: 'orderStatus',
-      type: 'select',
-      options: [
-        { label: 'New', value: 'new' },
-        { label: 'Confirmed', value: 'confirmed' },
-        { label: 'Dispatched', value: 'dispatched' },
-        { label: 'Delivered', value: 'delivered' },
-        { label: 'Cancelled', value: 'cancelled' },
-      ],
-      defaultValue: 'new',
-      required: true,
     },
   ],
 }

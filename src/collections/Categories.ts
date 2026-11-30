@@ -4,11 +4,18 @@ export const Categories: CollectionConfig = {
   slug: 'categories',
   admin: {
     useAsTitle: 'name',
+    defaultColumns: ['name', 'slug', 'parent', 'sort_order'],
   },
   access: {
     read: () => true,
   },
   fields: [
+    {
+      name: 'parent',
+      type: 'relationship',
+      relationTo: 'categories',
+      index: true,
+    },
     {
       name: 'name',
       type: 'text',
@@ -22,8 +29,13 @@ export const Categories: CollectionConfig = {
       index: true,
     },
     {
-      name: 'image',
-      type: 'text', // URL or media reference
+      name: 'icon',
+      type: 'text', // icon name or URL
+    },
+    {
+      name: 'sort_order',
+      type: 'number',
+      defaultValue: 0,
     },
   ],
 }
