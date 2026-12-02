@@ -1,0 +1,4 @@
+sku,part_number,title,category,brand,origin,condition,position,pieces_per_set,price_pkr,stock,warranty_months,heavy
+SKU-0001,BP-1620-F,Front Brake Pad Set,brakes/brake-pads,Sample Brand A,Japan,New,Front,4,6800,12,6,no
+SKU-0002,OF-2001,Oil Filter,filters/oil-filters,Sample Brand B,Thailand,New,Engine,1,1200,50,0,no
+SKU-0003,AF-3001,Air Filter,filters/air-filters,Sample Brand A,Japan,New,Engine,1,2500,20,0,no

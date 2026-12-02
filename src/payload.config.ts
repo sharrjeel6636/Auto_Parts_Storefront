@@ -25,6 +25,7 @@ import { SearchLogs } from './collections/SearchLogs'
 import { PartRequests } from './collections/PartRequests'
 import { ImportJobs } from './collections/ImportJobs'
 import { Settings } from './collections/Settings'
+import { Media } from './collections/Media'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -61,6 +62,7 @@ export default buildConfig({
         },
       ],
     },
+    Media,
     VehicleMakes,
     VehicleModels,
     Vehicles,

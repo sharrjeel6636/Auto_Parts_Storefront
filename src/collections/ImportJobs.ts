@@ -6,6 +6,15 @@ export const ImportJobs: CollectionConfig = {
     useAsTitle: 'file',
     defaultColumns: ['file', 'fileType', 'status', 'rows_imported', 'rows_failed', 'createdBy', 'createdAt'],
     group: 'Data Management',
+    components: {
+      views: {
+        edit: {
+          root: {
+            Component: '/components/ImportView#default',
+          },
+        },
+      },
+    },
   },
   access: {
     read: ({ req: { user } }) => {
@@ -120,6 +129,89 @@ export const ImportJobs: CollectionConfig = {
       admin: {
         position: 'sidebar',
         readOnly: true,
+      },
+    },
+  ],
+  endpoints: [
+    {
+      path: '/dry-run',
+      method: 'post',
+      handler: async (req) => {
+        const { fileType, csvContent, fileName } = (req as any).json ? await (req as any).json() : {}
+        if (!fileType || !csvContent) {
+          return Response.json({ error: 'Missing fileType or csvContent' }, { status: 400 })
+        }
+
+        const { validatePartsCSV, validateFitmentCSV } = await import('../lib/import')
+        let result
+        if (fileType === 'parts') {
+          result = await validatePartsCSV(csvContent, req.payload)
+        } else if (fileType === 'fitment') {
+          result = await validateFitmentCSV(csvContent, req.payload)
+        } else {
+          return Response.json({ error: 'Unsupported fileType' }, { status: 400 })
+        }
+
+        // Create an import job record
+        const job = await req.payload.create({
+          collection: 'import_jobs',
+          data: {
+            file: fileName || 'uploaded_file.csv',
+            fileType,
+            status: 'dry_run',
+            dryRun: true,
+            total_rows: result.total,
+            rows_imported: result.valid,
+            rows_failed: result.invalid,
+            error_report: JSON.stringify(result.errors),
+          },
+          req,
+        })
+
+        return Response.json({ job, result })
+      },
+    },
+    {
+      path: '/confirm/:id',
+      method: 'post',
+      handler: async (req) => {
+        const { id } = req.routeParams
+        const { csvContent } = (req as any).json ? await (req as any).json() : {}
+        
+        const job = await req.payload.findByID({
+          collection: 'import_jobs',
+          id: id as string,
+        })
+
+        if (!job) {
+          return Response.json({ error: 'Job not found' }, { status: 404 })
+        }
+
+        const { importParts, importFitment } = await import('../lib/import')
+        let result
+        if (job.fileType === 'parts') {
+          result = await importParts(csvContent, req.payload)
+        } else if (job.fileType === 'fitment') {
+          result = await importFitment(csvContent, req.payload, req.user)
+        } else {
+          return Response.json({ error: 'Unsupported fileType' }, { status: 400 })
+        }
+
+        // Update the job record
+        await req.payload.update({
+          collection: 'import_jobs',
+          id: job.id,
+          data: {
+            status: 'completed',
+            dryRun: false,
+            rows_imported: result.valid,
+            rows_failed: result.invalid,
+            error_report: JSON.stringify(result.errors),
+          },
+          req,
+        })
+
+        return Response.json({ result })
       },
     },
   ],

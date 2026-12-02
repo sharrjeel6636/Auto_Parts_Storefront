@@ -1,0 +1,4 @@
+part_number,make,model,year_from,year_to,engine,position,verified
+BP-1620-F,Toyota,Corolla,2014,2019,1.6 petrol,Front,yes
+OF-2001,Honda,Civic,2016,2021,1.5 turbo,Engine,no
+AF-3001,Toyota,Corolla,2014,2019,1.6 petrol,Engine,yes
