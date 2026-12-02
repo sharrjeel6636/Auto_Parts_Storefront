@@ -8,6 +8,18 @@ export const Categories: CollectionConfig = {
   },
   access: {
     read: () => true,
+    create: ({ req: { user } }) => {
+      if (!user) return false
+      return ['admin', 'data_entry'].includes(user.role)
+    },
+    update: ({ req: { user } }) => {
+      if (!user) return false
+      return ['admin', 'data_entry'].includes(user.role)
+    },
+    delete: ({ req: { user } }) => {
+      if (!user) return false
+      return user.role === 'admin'
+    },
   },
   fields: [
     {
@@ -15,6 +27,9 @@ export const Categories: CollectionConfig = {
       type: 'relationship',
       relationTo: 'categories',
       index: true,
+      admin: {
+        description: 'Parent category for tree structure (e.g., Brakes > Brake Pads)',
+      },
     },
     {
       name: 'name',
@@ -30,12 +45,18 @@ export const Categories: CollectionConfig = {
     },
     {
       name: 'icon',
-      type: 'text', // icon name or URL
+      type: 'text',
+      admin: {
+        description: 'Icon name (e.g., Disc, Filter, Settings, Cpu, Zap, Compass, Thermometer, Activity, Layout, Key, Star)',
+      },
     },
     {
       name: 'sort_order',
       type: 'number',
       defaultValue: 0,
+      admin: {
+        description: 'Display order for tiles on Home screen',
+      },
     },
   ],
 }

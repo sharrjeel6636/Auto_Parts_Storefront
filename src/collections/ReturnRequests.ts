@@ -4,10 +4,19 @@ export const ReturnRequests: CollectionConfig = {
   slug: 'return_requests',
   admin: {
     useAsTitle: 'reason',
-    defaultColumns: ['order', 'status', 'reason'],
+    defaultColumns: ['order', 'status', 'reason', 'createdAt'],
   },
   access: {
     read: () => true,
+    create: () => true, // Customers can create return requests
+    update: ({ req: { user } }) => {
+      if (!user) return false
+      return ['admin', 'orders'].includes(user.role)
+    },
+    delete: ({ req: { user } }) => {
+      if (!user) return false
+      return user.role === 'admin'
+    },
   },
   fields: [
     {
@@ -21,6 +30,9 @@ export const ReturnRequests: CollectionConfig = {
       name: 'reason',
       type: 'textarea',
       required: true,
+      admin: {
+        description: 'Reason for return (e.g., wrong part, damaged, not as described)',
+      },
     },
     {
       name: 'status',
@@ -37,6 +49,9 @@ export const ReturnRequests: CollectionConfig = {
     {
       name: 'notes',
       type: 'textarea',
+      admin: {
+        description: 'Internal notes for processing the return',
+      },
     },
   ],
 }

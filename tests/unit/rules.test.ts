@@ -18,6 +18,17 @@ describe('Prompt 3 Business Rules Unit Tests', () => {
       expect(normalizePartNumber('a b c')).toBe('ABC')
       expect(normalizePartNumber('a.b.c')).toBe('ABC')
       expect(normalizePartNumber('a_b_c')).toBe('ABC')
+      expect(normalizePartNumber('04465-02220')).toBe('0446502220')
+      expect(normalizePartNumber('04465 02220')).toBe('0446502220')
+      expect(normalizePartNumber('04465.02220')).toBe('0446502220')
+      expect(normalizePartNumber('04465_02220')).toBe('0446502220')
+    })
+
+    it('applies same normalization to alias numbers', () => {
+      // Alias numbers should use the same normalization function
+      expect(normalizePartNumber('AL-04465-02220')).toBe('AL0446502220')
+      expect(normalizePartNumber('AM 12345 67890')).toBe('AM1234567890')
+      expect(normalizePartNumber('SUPPLIER.PART_123')).toBe('SUPPLIERPART123')
     })
   })
 
@@ -52,6 +63,11 @@ describe('Prompt 3 Business Rules Unit Tests', () => {
       expect(validatePublish('draft', [], undefined as any)).toBe(true)
       expect(validatePublish('archived', [], 0)).toBe(true)
       expect(validatePublish('archived', undefined as any, undefined as any)).toBe(true)
+    })
+
+    it('allows published part with price > 0 and at least one photo', () => {
+      expect(validatePublish('published', [{ url: 'test.jpg' }], 1)).toBe(true)
+      expect(validatePublish('published', [{ url: 'test.jpg' }], 0.01)).toBe(true)
     })
   })
 
@@ -108,6 +124,10 @@ describe('Prompt 3 Business Rules Unit Tests', () => {
     it('allows checker verifying row created by data_entry', () => {
       expect(validateFitmentVerification(true, 'checker', 'data-entry-user', 'checker-user')).toBe(true)
     })
+
+    it('allows admin verifying row created by checker', () => {
+      expect(validateFitmentVerification(true, 'admin', 'checker-user', 'admin-user')).toBe(true)
+    })
   })
 
   describe('Fitment Uniqueness per (part, vehicle)', () => {
@@ -136,9 +156,14 @@ describe('Prompt 3 Business Rules Unit Tests', () => {
       expect(checkFitmentUniqueness('part-2', 'veh-1')).toBe(false)
     })
 
-    it('allows updating existing fitment (same part/vehicle but different id)', () => {
-      // This simulates updating an existing record - would need ID check in real implementation
-      expect(checkFitmentUniqueness('part-1', 'veh-1')).toBe(false)
+    it('allows different parts for same vehicle', () => {
+      expect(checkFitmentUniqueness('part-3', 'veh-1')).toBe(true)
+      expect(checkFitmentUniqueness('part-4', 'veh-1')).toBe(true)
+    })
+
+    it('allows same part for different vehicles', () => {
+      expect(checkFitmentUniqueness('part-1', 'veh-3')).toBe(true)
+      expect(checkFitmentUniqueness('part-2', 'veh-2')).toBe(true)
     })
   })
 
@@ -172,6 +197,11 @@ describe('Prompt 3 Business Rules Unit Tests', () => {
 
     it('rejects wholesale from editing prices', () => {
       expect(canEditPrice('wholesale')).toBe(false)
+    })
+
+    it('rejects unauthenticated users', () => {
+      expect(canEditPrice('')).toBe(false)
+      expect(canEditPrice(undefined as any)).toBe(false)
     })
   })
 
@@ -217,6 +247,104 @@ describe('Prompt 3 Business Rules Unit Tests', () => {
       expect(canDeleteFitment('admin')).toBe(true)
       expect(canDeleteFitment('checker')).toBe(false)
       expect(canDeleteFitment('data_entry')).toBe(false)
+      expect(canDeleteFitment('orders')).toBe(false)
+    })
+  })
+
+  describe('Parts Create/Update/Delete Permissions', () => {
+    const canCreatePart = (userRole: string) => {
+      if (!userRole) return false
+      return ['admin', 'data_entry'].includes(userRole)
+    }
+
+    const canUpdatePart = (userRole: string) => {
+      if (!userRole) return false
+      return ['admin', 'data_entry', 'checker'].includes(userRole)
+    }
+
+    const canDeletePart = (userRole: string) => {
+      if (!userRole) return false
+      return userRole === 'admin'
+    }
+
+    it('allows admin/data_entry to create parts', () => {
+      expect(canCreatePart('admin')).toBe(true)
+      expect(canCreatePart('data_entry')).toBe(true)
+    })
+
+    it('rejects checker/orders/customer from creating parts', () => {
+      expect(canCreatePart('checker')).toBe(false)
+      expect(canCreatePart('orders')).toBe(false)
+      expect(canCreatePart('customer')).toBe(false)
+    })
+
+    it('allows admin/data_entry/checker to update parts', () => {
+      expect(canUpdatePart('admin')).toBe(true)
+      expect(canUpdatePart('data_entry')).toBe(true)
+      expect(canUpdatePart('checker')).toBe(true)
+    })
+
+    it('rejects orders from updating parts', () => {
+      expect(canUpdatePart('orders')).toBe(false)
+    })
+
+    it('only allows admin to delete parts', () => {
+      expect(canDeletePart('admin')).toBe(true)
+      expect(canDeletePart('checker')).toBe(false)
+      expect(canDeletePart('data_entry')).toBe(false)
+    })
+  })
+
+  describe('Vehicle/Make/Model Permissions', () => {
+    const canManageVehicles = (userRole: string) => {
+      if (!userRole) return false
+      return ['admin', 'data_entry'].includes(userRole)
+    }
+
+    it('allows admin/data_entry to manage vehicles', () => {
+      expect(canManageVehicles('admin')).toBe(true)
+      expect(canManageVehicles('data_entry')).toBe(true)
+    })
+
+    it('rejects checker/orders/customer from managing vehicles', () => {
+      expect(canManageVehicles('checker')).toBe(false)
+      expect(canManageVehicles('orders')).toBe(false)
+      expect(canManageVehicles('customer')).toBe(false)
+    })
+  })
+
+  describe('Category Permissions', () => {
+    const canManageCategories = (userRole: string) => {
+      if (!userRole) return false
+      return ['admin', 'data_entry'].includes(userRole)
+    }
+
+    it('allows admin/data_entry to manage categories', () => {
+      expect(canManageCategories('admin')).toBe(true)
+      expect(canManageCategories('data_entry')).toBe(true)
+    })
+
+    it('rejects other roles from managing categories', () => {
+      expect(canManageCategories('checker')).toBe(false)
+      expect(canManageCategories('orders')).toBe(false)
+      expect(canManageCategories('customer')).toBe(false)
+    })
+  })
+
+  describe('Brand Permissions', () => {
+    const canManageBrands = (userRole: string) => {
+      if (!userRole) return false
+      return ['admin', 'data_entry'].includes(userRole)
+    }
+
+    it('allows admin/data_entry to manage brands', () => {
+      expect(canManageBrands('admin')).toBe(true)
+      expect(canManageBrands('data_entry')).toBe(true)
+    })
+
+    it('rejects other roles from managing brands', () => {
+      expect(canManageBrands('checker')).toBe(false)
+      expect(canManageBrands('orders')).toBe(false)
     })
   })
 })

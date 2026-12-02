@@ -4,10 +4,22 @@ export const Payments: CollectionConfig = {
   slug: 'payments',
   admin: {
     useAsTitle: 'reference',
-    defaultColumns: ['order', 'method', 'amount', 'status'],
+    defaultColumns: ['order', 'method', 'amount', 'status', 'createdAt'],
   },
   access: {
     read: () => true,
+    create: ({ req: { user } }) => {
+      if (!user) return false
+      return ['admin', 'orders'].includes(user.role)
+    },
+    update: ({ req: { user } }) => {
+      if (!user) return false
+      return ['admin', 'orders'].includes(user.role)
+    },
+    delete: ({ req: { user } }) => {
+      if (!user) return false
+      return user.role === 'admin'
+    },
   },
   fields: [
     {
@@ -19,13 +31,23 @@ export const Payments: CollectionConfig = {
     },
     {
       name: 'method',
-      type: 'text',
+      type: 'select',
+      options: [
+        { label: 'Cash on Delivery', value: 'cod' },
+        { label: 'Bank Transfer', value: 'bank_transfer' },
+        { label: 'JazzCash', value: 'jazzcash' },
+        { label: 'Easypaisa', value: 'easypaisa' },
+      ],
       required: true,
     },
     {
       name: 'amount',
       type: 'number',
       required: true,
+      min: 0,
+      admin: {
+        description: 'Payment amount in PKR',
+      },
     },
     {
       name: 'status',
@@ -34,6 +56,7 @@ export const Payments: CollectionConfig = {
         { label: 'Pending', value: 'pending' },
         { label: 'Verified', value: 'verified' },
         { label: 'Failed', value: 'failed' },
+        { label: 'Refunded', value: 'refunded' },
       ],
       defaultValue: 'pending',
       required: true,
@@ -41,6 +64,9 @@ export const Payments: CollectionConfig = {
     {
       name: 'reference',
       type: 'text',
+      admin: {
+        description: 'Transaction reference / bank deposit slip number',
+      },
     },
   ],
 }

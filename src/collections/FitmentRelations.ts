@@ -4,7 +4,7 @@ export const FitmentRelations: CollectionConfig = {
   slug: 'fitment',
   admin: {
     useAsTitle: 'position_note',
-    defaultColumns: ['part', 'vehicle', 'verified', 'verified_by'],
+    defaultColumns: ['part', 'vehicle', 'verified', 'verified_by', 'verified_at', 'source'],
   },
   access: {
     read: () => true,
@@ -14,6 +14,8 @@ export const FitmentRelations: CollectionConfig = {
     },
     update: ({ req: { user } }) => {
       if (!user) return false
+      // Data entry cannot update fitment (only create)
+      // Only checker and admin can update (for verification)
       return ['admin', 'checker'].includes(user.role)
     },
     delete: ({ req: { user } }) => {
@@ -63,8 +65,8 @@ export const FitmentRelations: CollectionConfig = {
         const verifiedBy = data.verified_by !== undefined ? data.verified_by : originalDoc?.verified_by
 
         // Rule: Only users with the Checker role can set verified
+        // Only enforce on transition to verified (not when already verified)
         if (isVerified && !wasVerified) {
-          // Only enforce on transition to verified
           if (!user || user.role !== 'checker') {
             if (user?.role === 'data_entry') {
               throw new Error('Validation Error: Data entry staff cannot verify fitment.')
@@ -114,24 +116,40 @@ export const FitmentRelations: CollectionConfig = {
     {
       name: 'position_note',
       type: 'text',
+      admin: {
+        description: 'Position-specific notes (e.g., Front Left, Rear Right, Direct OEM replacement)',
+      },
     },
     {
       name: 'verified',
       type: 'checkbox',
       defaultValue: false,
+      admin: {
+        description: 'Checked = verified fitment. Only Checker role can set this.',
+      },
     },
     {
       name: 'verified_by',
       type: 'relationship',
       relationTo: 'users',
+      admin: {
+        description: 'User who verified this fitment (must be different from creator)',
+      },
     },
     {
       name: 'verified_at',
       type: 'date',
+      admin: {
+        readOnly: true,
+        description: 'Timestamp when fitment was verified',
+      },
     },
     {
       name: 'source',
       type: 'text',
+      admin: {
+        description: 'Source of fitment data (e.g., Manufacturer Catalog, OEM Database, Manual Verification)',
+      },
     },
     {
       name: 'createdBy',
@@ -139,6 +157,8 @@ export const FitmentRelations: CollectionConfig = {
       relationTo: 'users',
       admin: {
         position: 'sidebar',
+        readOnly: true,
+        description: 'User who created this fitment row',
       },
     },
   ],

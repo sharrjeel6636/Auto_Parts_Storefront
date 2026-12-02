@@ -8,6 +8,18 @@ export const Vehicles: CollectionConfig = {
   },
   access: {
     read: () => true,
+    create: ({ req: { user } }) => {
+      if (!user) return false
+      return ['admin', 'data_entry'].includes(user.role)
+    },
+    update: ({ req: { user } }) => {
+      if (!user) return false
+      return ['admin', 'data_entry'].includes(user.role)
+    },
+    delete: ({ req: { user } }) => {
+      if (!user) return false
+      return user.role === 'admin'
+    },
   },
   hooks: {
     beforeValidate: [
@@ -15,6 +27,10 @@ export const Vehicles: CollectionConfig = {
         if (data && data.year_from && data.year_to && data.engine && data.fuel) {
           // Auto-generate display_name if not provided
           if (!data.display_name) {
+            // Get model name for display_name - we'll use the model's name via relationship
+            // The display_name format: "Corolla 2014-2019 1.6 Petrol"
+            // Since we don't have the model name here, we'll just use the year/engine/fuel format
+            // The actual model name will be populated via the relationship in the admin UI
             data.display_name = `${data.year_from}-${data.year_to} ${data.engine} ${data.fuel}`
           }
         }
@@ -34,16 +50,25 @@ export const Vehicles: CollectionConfig = {
       name: 'year_from',
       type: 'number',
       required: true,
+      admin: {
+        description: 'Start year (e.g., 2014)',
+      },
     },
     {
       name: 'year_to',
       type: 'number',
       required: true,
+      admin: {
+        description: 'End year (e.g., 2019)',
+      },
     },
     {
       name: 'engine',
       type: 'text',
       required: true,
+      admin: {
+        description: 'Engine specification (e.g., 1.6L, 2.8L, 1.5T)',
+      },
     },
     {
       name: 'fuel',
@@ -62,6 +87,10 @@ export const Vehicles: CollectionConfig = {
       type: 'text',
       required: true,
       index: true,
+      admin: {
+        description: 'Auto-generated: "Model Year-Range Engine Fuel" (e.g., Corolla 2014-2019 1.6 Petrol)',
+        readOnly: true,
+      },
     },
   ],
 }

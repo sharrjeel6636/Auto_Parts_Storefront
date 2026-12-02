@@ -8,6 +8,15 @@ export const Customers: CollectionConfig = {
   },
   access: {
     read: () => true,
+    create: () => true, // Public registration
+    update: ({ req: { user } }) => {
+      if (!user) return false
+      return ['admin', 'orders'].includes(user.role)
+    },
+    delete: ({ req: { user } }) => {
+      if (!user) return false
+      return user.role === 'admin'
+    },
   },
   fields: [
     {
@@ -20,11 +29,17 @@ export const Customers: CollectionConfig = {
       type: 'text',
       required: true,
       index: true,
+      admin: {
+        description: 'Phone number in international format (e.g., +923001234567)',
+      },
     },
     {
       name: 'whatsapp_opt_in',
       type: 'checkbox',
       defaultValue: true,
+      admin: {
+        description: 'Customer consents to WhatsApp notifications',
+      },
     },
     {
       name: 'type',

@@ -5,10 +5,22 @@ export const PartNumberAliases: CollectionConfig = {
   slug: 'part_number_aliases',
   admin: {
     useAsTitle: 'number',
-    defaultColumns: ['number', 'type', 'part'],
+    defaultColumns: ['number', 'normalised_number', 'type', 'part'],
   },
   access: {
     read: () => true,
+    create: ({ req: { user } }) => {
+      if (!user) return false
+      return ['admin', 'data_entry'].includes(user.role)
+    },
+    update: ({ req: { user } }) => {
+      if (!user) return false
+      return ['admin', 'data_entry'].includes(user.role)
+    },
+    delete: ({ req: { user } }) => {
+      if (!user) return false
+      return user.role === 'admin'
+    },
   },
   hooks: {
     beforeValidate: [
@@ -33,11 +45,18 @@ export const PartNumberAliases: CollectionConfig = {
       type: 'text',
       required: true,
       index: true,
+      admin: {
+        description: 'Alternative part number (OEM, aftermarket, or supplier)',
+      },
     },
     {
       name: 'normalised_number',
       type: 'text',
       index: true,
+      admin: {
+        readOnly: true,
+        description: 'Auto-computed: uppercase, spaces/dashes/dots/underscores removed',
+      },
     },
     {
       name: 'type',

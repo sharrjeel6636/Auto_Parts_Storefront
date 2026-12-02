@@ -8,6 +8,18 @@ export const Brands: CollectionConfig = {
   },
   access: {
     read: () => true,
+    create: ({ req: { user } }) => {
+      if (!user) return false
+      return ['admin', 'data_entry'].includes(user.role)
+    },
+    update: ({ req: { user } }) => {
+      if (!user) return false
+      return ['admin', 'data_entry'].includes(user.role)
+    },
+    delete: ({ req: { user } }) => {
+      if (!user) return false
+      return user.role === 'admin'
+    },
   },
   fields: [
     {
@@ -19,12 +31,18 @@ export const Brands: CollectionConfig = {
     {
       name: 'origin_country',
       type: 'text',
+      admin: {
+        description: 'Country of origin (e.g., Japan, Germany, USA, China)',
+      },
     },
     {
       name: 'is_genuine',
       type: 'checkbox',
       defaultValue: false,
       label: 'Genuine / OEM Brand',
+      admin: {
+        description: 'True for genuine or OEM brands. Used for the Genuine chip display.',
+      },
     },
   ],
 }

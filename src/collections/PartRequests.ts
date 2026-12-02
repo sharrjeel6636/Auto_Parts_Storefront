@@ -4,10 +4,19 @@ export const PartRequests: CollectionConfig = {
   slug: 'part_requests',
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'phone', 'car', 'status'],
+    defaultColumns: ['name', 'phone', 'car', 'status', 'createdAt'],
   },
   access: {
     read: () => true,
+    create: () => true, // Customers can submit part requests
+    update: ({ req: { user } }) => {
+      if (!user) return false
+      return ['admin', 'orders'].includes(user.role)
+    },
+    delete: ({ req: { user } }) => {
+      if (!user) return false
+      return user.role === 'admin'
+    },
   },
   fields: [
     {
@@ -20,15 +29,24 @@ export const PartRequests: CollectionConfig = {
       type: 'text',
       required: true,
       index: true,
+      admin: {
+        description: 'Customer phone number for contact',
+      },
     },
     {
       name: 'car',
       type: 'text',
       required: true,
+      admin: {
+        description: 'Vehicle description (e.g., Toyota Corolla 2018 1.6 Petrol)',
+      },
     },
     {
       name: 'photo',
       type: 'text',
+      admin: {
+        description: 'URL to uploaded photo of the needed part',
+      },
     },
     {
       name: 'status',
@@ -40,6 +58,13 @@ export const PartRequests: CollectionConfig = {
       ],
       defaultValue: 'pending',
       required: true,
+    },
+    {
+      name: 'notes',
+      type: 'textarea',
+      admin: {
+        description: 'Staff notes on sourcing status',
+      },
     },
   ],
 }
