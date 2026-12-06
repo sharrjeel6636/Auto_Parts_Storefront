@@ -12,7 +12,10 @@
   --color-status-fits: #1B9A5B;
   --color-status-nofit: #D64545;
   --color-status-confirm: #D97706;
+  --color-status-confirm-dark: #B45309;
   --color-status-confirm-light: #FFFBEB;
+  --color-status-fits-light: #E8F8F0;
+  --color-status-nofit-light: #FDECEC;
   --color-brand-whatsapp: #25D366;
 }
 

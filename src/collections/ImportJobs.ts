@@ -175,7 +175,7 @@ export const ImportJobs: CollectionConfig = {
       path: '/confirm/:id',
       method: 'post',
       handler: async (req) => {
-        const { id } = req.routeParams
+        const { id } = (req.routeParams || {}) as { id?: string }
         const { csvContent } = (req as any).json ? await (req as any).json() : {}
         
         const job = await req.payload.findByID({

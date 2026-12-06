@@ -16,26 +16,37 @@ export const Field: React.FC<FieldProps> = ({
   options,
   className = '',
   id,
+  disabled,
   ...props
 }) => {
   const fieldId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined)
+  const isDisabled = Boolean(disabled)
 
-  const commonStyles = `w-full h-12 px-4 rounded-field bg-surface-white border ${
+  const commonStyles = `w-full h-12 px-4 rounded-field border ${
     errorText ? 'border-status-nofit' : 'border-line-default'
-  } text-ink-navy placeholder:text-text-secondary focus:outline-none focus:ring-2 ${
+  } placeholder:text-text-secondary focus:outline-none focus:ring-2 ${
     errorText ? 'focus:ring-status-nofit' : 'focus:ring-accent-orange'
-  } transition-all duration-200 text-base`
+  } transition-all duration-200 text-base ${
+    isDisabled
+      ? 'bg-surface-paper text-text-secondary cursor-not-allowed'
+      : 'bg-surface-white text-ink-navy'
+  }`
 
   return (
     <div className="flex flex-col gap-1.5 w-full">
       {label && (
-        <label htmlFor={fieldId} className="text-sm font-medium text-ink-navy">
+        <label htmlFor={fieldId} className={`text-sm font-medium ${isDisabled ? 'text-text-secondary' : 'text-ink-navy'}`}>
           {label}
         </label>
       )}
 
       {as === 'select' ? (
-        <select id={fieldId} className={`${commonStyles} appearance-none cursor-pointer`} {...(props as React.SelectHTMLAttributes<HTMLSelectElement>)}>
+        <select
+          id={fieldId}
+          className={`${commonStyles} appearance-none ${isDisabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+          disabled={isDisabled}
+          {...(props as React.SelectHTMLAttributes<HTMLSelectElement>)}
+        >
           {options?.map((opt) => (
             <option key={opt.value} value={opt.value}>
               {opt.label}
@@ -43,7 +54,12 @@ export const Field: React.FC<FieldProps> = ({
           ))}
         </select>
       ) : (
-        <input id={fieldId} className={`${commonStyles} ${className}`} {...(props as React.InputHTMLAttributes<HTMLInputElement>)} />
+        <input
+          id={fieldId}
+          className={`${commonStyles} ${className}`}
+          disabled={isDisabled}
+          {...(props as React.InputHTMLAttributes<HTMLInputElement>)}
+        />
       )}
 
       {errorText ? (

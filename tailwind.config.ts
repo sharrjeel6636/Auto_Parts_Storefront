@@ -29,7 +29,10 @@ const config: Config = {
           fits: 'var(--color-status-fits, #1B9A5B)',
           nofit: 'var(--color-status-nofit, #D64545)',
           confirm: 'var(--color-status-confirm, #D97706)',
+          'confirm-dark': 'var(--color-status-confirm-dark, #B45309)',
           'confirm-light': 'var(--color-status-confirm-light, #FFFBEB)',
+          'fits-light': 'var(--color-status-fits-light, #E8F8F0)',
+          'nofit-light': 'var(--color-status-nofit-light, #FDECEC)',
         },
         brand: {
           whatsapp: 'var(--color-brand-whatsapp, #25D366)',
