@@ -1,14 +1,5 @@
-import type { CollectionConfig } from 'payload'
 
-interface DryRunBody {
-  fileType: string
-  csvContent: string
-  fileName: string
-}
 
-interface ConfirmBody {
-  csvContent: string
-}
 
 export const ImportJobs: CollectionConfig = {
   admin: {
@@ -20,29 +11,15 @@ export const ImportJobs: CollectionConfig = {
         edit: {
           root: {
             Component: '/components/ImportView#default',
-          },
-        },
-      },
-    },
-  },
   access: {
-    read: ({ req: { user } }) => {
       if (!user) return false
       return ['admin', 'data_entry', 'checker'].includes(user.role)
-    },
-    create: ({ req: { user } }) => {
       if (!user) return false
       return ['admin', 'data_entry', 'checker'].includes(user.role)
-    },
-    update: ({ req: { user } }) => {
       if (!user) return false
       return user.role === 'admin'
-    },
-    delete: ({ req: { user } }) => {
       if (!user) return false
       return user.role === 'admin'
-    },
-  },
   fields: [
     {
       name: 'file',
@@ -50,33 +27,21 @@ export const ImportJobs: CollectionConfig = {
       required: true,
       admin: {
         description: 'Original filename or reference',
-      },
-    },
     {
       name: 'fileType',
       type: 'select',
       options: [
-        { label: 'Parts', value: 'parts' },
-        { label: 'Fitment', value: 'fitment' },
-        { label: 'Vehicles', value: 'vehicles' },
-        { label: 'Categories', value: 'categories' },
-        { label: 'Brands', value: 'brands' },
       ],
       required: true,
       index: true,
-    },
     {
       name: 'status',
       type: 'select',
       options: [
-        { label: 'Dry Run', value: 'dry_run' },
-        { label: 'Completed', value: 'completed' },
-        { label: 'Failed', value: 'failed' },
       ],
       defaultValue: 'dry_run',
       required: true,
       index: true,
-    },
     {
       name: 'dryRun',
       type: 'checkbox',
@@ -84,8 +49,6 @@ export const ImportJobs: CollectionConfig = {
       label: 'Dry Run Only',
       admin: {
         description: 'If checked, only validates without saving changes',
-      },
-    },
     {
       name: 'rows_imported',
       type: 'number',
@@ -93,8 +56,6 @@ export const ImportJobs: CollectionConfig = {
       label: 'Valid Rows',
       admin: {
         readOnly: true,
-      },
-    },
     {
       name: 'rows_failed',
       type: 'number',
@@ -102,8 +63,6 @@ export const ImportJobs: CollectionConfig = {
       label: 'Invalid Rows',
       admin: {
         readOnly: true,
-      },
-    },
     {
       name: 'total_rows',
       type: 'number',
@@ -111,16 +70,12 @@ export const ImportJobs: CollectionConfig = {
       label: 'Total Rows',
       admin: {
         readOnly: true,
-      },
-    },
     {
       name: 'error_report',
       type: 'textarea',
       admin: {
         description: 'JSON string of error details',
         readOnly: true,
-      },
-    },
     {
       name: 'error_report_csv',
       type: 'upload',
@@ -128,8 +83,6 @@ export const ImportJobs: CollectionConfig = {
       admin: {
         description: 'Downloadable CSV error report',
         readOnly: true,
-      },
-    },
     {
       name: 'createdBy',
       type: 'relationship',
@@ -138,28 +91,18 @@ export const ImportJobs: CollectionConfig = {
       admin: {
         position: 'sidebar',
         readOnly: true,
-      },
-    },
   ],
   endpoints: [
     {
       path: '/dry-run',
       method: 'post',
       handler: async (req) => {
-        const { fileType, csvContent, fileName } = (req as { json: () => Promise<any> }).json ? await (req as { json: () => Promise<any> }).json() : {}
         if (!fileType || !csvContent) {
-          return Response.json({ error: 'Missing fileType or csvContent' }, { status: 400 })
-        }
 
-        const { validatePartsCSV, validateFitmentCSV } = await import('../lib/import')
         let result
         if (fileType === 'parts') {
           result = await validatePartsCSV(csvContent, req.payload)
-        } else if (fileType === 'fitment') {
           result = await validateFitmentCSV(csvContent, req.payload)
-        } else {
-          return Response.json({ error: 'Unsupported fileType' }, { status: 400 })
-        }
 
         // Create an import job record
         const job = await req.payload.create({
@@ -173,41 +116,24 @@ export const ImportJobs: CollectionConfig = {
             rows_imported: result.valid,
             rows_failed: result.invalid,
             error_report: JSON.stringify(result.errors),
-          },
           req,
-        })
 
-        return Response.json({ job, result })
-      },
-    },
     {
       path: '/confirm/:id',
       method: 'post',
       handler: async (req) => {
-        const { id } = req.routeParams || {}
         if (typeof id !== "string") {
-          return Response.json({ error: "Invalid ID" }, { status: 400 })
-        }
-        const { csvContent } = (req as { json: () => Promise<any> }).json ? await (req as { json: () => Promise<any> }).json() : {}
         
         const job = await req.payload.findByID({
           collection: 'import_jobs',
           id: id as string,
-        })
 
         if (!job) {
-          return Response.json({ error: 'Job not found' }, { status: 404 })
-        }
 
-        const { importParts, importFitment } = await import('../lib/import')
         let result
         if (job.fileType === 'parts') {
           result = await importParts(csvContent, req.payload)
-        } else if (job.fileType === 'fitment') {
           result = await importFitment(csvContent, req.payload, req.user)
-        } else {
-          return Response.json({ error: 'Unsupported fileType' }, { status: 400 })
-        }
 
         // Update the job record
         await req.payload.update({
@@ -219,23 +145,13 @@ export const ImportJobs: CollectionConfig = {
             rows_imported: result.valid,
             rows_failed: result.invalid,
             error_report: JSON.stringify(result.errors),
-          },
           req,
-        })
 
-        return Response.json({ result })
-      },
-    },
   ],
   hooks: {
     beforeChange: [
-      ({ data, req, operation }) => {
         if (operation === 'create' && req.user) {
           data.createdBy = req.user.id
-        }
         return data
-      },
     ],
-  },
-}
 

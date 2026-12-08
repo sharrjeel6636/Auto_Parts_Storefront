@@ -1,14 +1,13 @@
 'use client'
 
 import React, { useState } from 'react'
-import { useConfig } from '@payloadcms/ui'
 
 const ImportView: React.FC = () => {
   const [file, setFile] = useState<File | null>(null)
   const [fileType, setFileType] = useState<'parts' | 'fitment'>('parts')
   const [loading, setLoading] = useState(false)
-  const [result, setResult] = useState<any>(null)
-  const [job, setJob] = useState<any>(null)
+  const [result, setResult] = useState<Record<string, unknown> | null>(null)
+  const [job, setJob] = useState<Record<string, unknown> | null>(null)
   const [csvContent, setCsvContent] = useState<string>('')
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -43,8 +42,8 @@ const ImportView: React.FC = () => {
         setResult(data.result)
         setJob(data.job)
       }
-    } catch (err) {
-      console.error(err)
+    } catch (err: unknown) {
+      if (err instanceof Error) console.error(err)
       alert('Error during dry run')
     } finally {
       setLoading(false)
@@ -67,8 +66,8 @@ const ImportView: React.FC = () => {
         setResult(data.result)
         alert('Import completed successfully')
       }
-    } catch (err) {
-      console.error(err)
+    } catch (err: unknown) {
+      if (err instanceof Error) console.error(err)
       alert('Error during import')
     } finally {
       setLoading(false)
@@ -140,3 +139,4 @@ const ImportView: React.FC = () => {
 }
 
 export default ImportView
+

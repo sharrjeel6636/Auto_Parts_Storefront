@@ -1,6 +1,5 @@
 import { Payload } from 'payload'
 import Papa from 'papaparse'
-import { normalizePartNumber } from './normalizer'
 
 export interface ImportError {
   row: number
@@ -20,7 +19,7 @@ export async function validatePartsCSV(
   payload: Payload
 ): Promise<ImportResult> {
   const parsed = Papa.parse(csvContent, { header: true, skipEmptyLines: true })
-  const rows = parsed.data as any[]
+  const rows = parsed.data as Record<string, unknown>[]
   const errors: ImportError[] = []
   let validCount = 0
   let invalidCount = 0
@@ -126,7 +125,7 @@ export async function validateFitmentCSV(
   payload: Payload
 ): Promise<ImportResult> {
   const parsed = Papa.parse(csvContent, { header: true, skipEmptyLines: true })
-  const rows = parsed.data as any[]
+  const rows = parsed.data as Record<string, unknown>[]
   const errors: ImportError[] = []
   let validCount = 0
   let invalidCount = 0
@@ -231,7 +230,7 @@ export async function importParts(
   payload: Payload
 ): Promise<ImportResult> {
   const parsed = Papa.parse(csvContent, { header: true, skipEmptyLines: true })
-  const rows = parsed.data as any[]
+  const rows = parsed.data as Record<string, unknown>[]
   const result = await validatePartsCSV(csvContent, payload)
   
   if (result.invalid > 0) {
@@ -307,7 +306,7 @@ export async function importFitment(
   user: any
 ): Promise<ImportResult> {
   const parsed = Papa.parse(csvContent, { header: true, skipEmptyLines: true })
-  const rows = parsed.data as any[]
+  const rows = parsed.data as Record<string, unknown>[]
   const result = await validateFitmentCSV(csvContent, payload)
   
   const validErrors = new Set(result.errors.map(e => e.row))
