@@ -1,7 +1,16 @@
 import type { CollectionConfig } from 'payload'
 
+interface DryRunBody {
+  fileType: string
+  csvContent: string
+  fileName: string
+}
+
+interface ConfirmBody {
+  csvContent: string
+}
+
 export const ImportJobs: CollectionConfig = {
-  slug: 'import_jobs',
   admin: {
     useAsTitle: 'file',
     defaultColumns: ['file', 'fileType', 'status', 'rows_imported', 'rows_failed', 'createdBy', 'createdAt'],
@@ -137,7 +146,7 @@ export const ImportJobs: CollectionConfig = {
       path: '/dry-run',
       method: 'post',
       handler: async (req) => {
-        const { fileType, csvContent, fileName } = (req as any).json ? await (req as any).json() : {}
+        const { fileType, csvContent, fileName } = (req as { json: () => Promise<any> }).json ? await (req as { json: () => Promise<any> }).json() : {}
         if (!fileType || !csvContent) {
           return Response.json({ error: 'Missing fileType or csvContent' }, { status: 400 })
         }
@@ -175,8 +184,11 @@ export const ImportJobs: CollectionConfig = {
       path: '/confirm/:id',
       method: 'post',
       handler: async (req) => {
-        const { id } = req.routeParams
-        const { csvContent } = (req as any).json ? await (req as any).json() : {}
+        const { id } = req.routeParams || {}
+        if (typeof id !== "string") {
+          return Response.json({ error: "Invalid ID" }, { status: 400 })
+        }
+        const { csvContent } = (req as { json: () => Promise<any> }).json ? await (req as { json: () => Promise<any> }).json() : {}
         
         const job = await req.payload.findByID({
           collection: 'import_jobs',
@@ -226,3 +238,4 @@ export const ImportJobs: CollectionConfig = {
     ],
   },
 }
+
