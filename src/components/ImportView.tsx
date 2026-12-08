@@ -1,30 +1,46 @@
 'use client'
 
 import React, { useState } from 'react'
+import type { ImportError, ImportResult } from '../lib/import'
+
+type FileType = 'parts' | 'fitment'
+
+interface ImportJob {
+  id: string | number
+}
 
 const ImportView: React.FC = () => {
   const [file, setFile] = useState<File | null>(null)
-  const [fileType, setFileType] = useState<'parts' | 'fitment'>('parts')
+  const [fileType, setFileType] = useState<FileType>('parts')
   const [loading, setLoading] = useState(false)
-  const [result, setResult] = useState<Record<string, unknown> | null>(null)
-  const [job, setJob] = useState<Record<string, unknown> | null>(null)
+  const [result, setResult] = useState<ImportResult | null>(null)
+  const [job, setJob] = useState<ImportJob | null>(null)
   const [csvContent, setCsvContent] = useState<string>('')
 
+  // File ya type badalne par purana dry run hata dein
+  const resetDryRun = () => {
+    setResult(null)
+    setJob(null)
+  }
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setFile(e.target.files[0])
-      const reader = new FileReader()
-      reader.onload = (event) => {
-        setCsvContent(event.target?.result as string)
-      }
-      reader.readAsText(e.target.files[0])
+    resetDryRun()
+    setCsvContent('')
+    const selected = e.target.files?.[0] ?? null
+    setFile(selected)
+    if (!selected) return
+
+    const reader = new FileReader()
+    reader.onload = (event) => {
+      setCsvContent(event.target?.result as string)
     }
+    reader.readAsText(selected)
   }
 
   const handleDryRun = async () => {
     if (!file || !csvContent) return
     setLoading(true)
-    setResult(null)
+    resetDryRun()
     try {
       const response = await fetch('/api/import_jobs/dry-run', {
         method: 'POST',
@@ -43,7 +59,7 @@ const ImportView: React.FC = () => {
         setJob(data.job)
       }
     } catch (err: unknown) {
-      if (err instanceof Error) console.error(err)
+      console.error(err)
       alert('Error during dry run')
     } finally {
       setLoading(false)
@@ -64,10 +80,11 @@ const ImportView: React.FC = () => {
         alert(data.error)
       } else {
         setResult(data.result)
+        setJob(null) // dobara confirm na ho
         alert('Import completed successfully')
       }
     } catch (err: unknown) {
-      if (err instanceof Error) console.error(err)
+      console.error(err)
       alert('Error during import')
     } finally {
       setLoading(false)
@@ -75,15 +92,19 @@ const ImportView: React.FC = () => {
   }
 
   const downloadErrorReport = () => {
-    if (!result || !result.errors) return
+    if (!result) return
+    const quote = (value: string) => `"${value.replace(/"/g, '""')}"`
     const headers = 'Row,Column,Reason\n'
-    const csv = result.errors.map((e: any) => `${e.row},"${e.column}","${e.reason}"`).join('\n')
+    const csv = result.errors
+      .map((e: ImportError) => `${e.row},${quote(e.column)},${quote(e.reason)}`)
+      .join('\n')
     const blob = new Blob([headers + csv], { type: 'text/csv' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
     a.download = `error_report_${fileType}_${new Date().toISOString()}.csv`
     a.click()
+    URL.revokeObjectURL(url)
   }
 
   return (
@@ -91,16 +112,23 @@ const ImportView: React.FC = () => {
       <h1>CSV Import</h1>
       <div style={{ marginBottom: '20px' }}>
         <label style={{ marginRight: '10px' }}>File Type:</label>
-        <select value={fileType} onChange={(e) => setFileType(e.target.value as any)}>
+        <select
+          value={fileType}
+          disabled={loading}
+          onChange={(e) => {
+            setFileType(e.target.value as FileType)
+            resetDryRun()
+          }}
+        >
           <option value="parts">Parts</option>
           <option value="fitment">Fitment</option>
         </select>
       </div>
       <div style={{ marginBottom: '20px' }}>
-        <input type="file" accept=".csv" onChange={handleFileChange} />
+        <input type="file" accept=".csv" disabled={loading} onChange={handleFileChange} />
       </div>
-      <button 
-        onClick={handleDryRun} 
+      <button
+        onClick={handleDryRun}
         disabled={loading || !file}
         style={{ padding: '10px 20px', cursor: 'pointer', backgroundColor: '#007bff', color: 'white', border: 'none', borderRadius: '4px', marginRight: '10px' }}
       >
@@ -113,9 +141,9 @@ const ImportView: React.FC = () => {
           <p>Total Rows: {result.total}</p>
           <p style={{ color: 'green' }}>Valid Rows: {result.valid}</p>
           <p style={{ color: 'red' }}>Invalid Rows: {result.invalid}</p>
-          
+
           {result.invalid > 0 && (
-            <button 
+            <button
               onClick={downloadErrorReport}
               style={{ padding: '5px 10px', cursor: 'pointer', marginBottom: '10px' }}
             >
@@ -124,9 +152,9 @@ const ImportView: React.FC = () => {
           )}
 
           <div style={{ marginTop: '20px' }}>
-            <button 
-              onClick={handleConfirm} 
-              disabled={loading || result.valid === 0}
+            <button
+              onClick={handleConfirm}
+              disabled={loading || !job || result.valid === 0}
               style={{ padding: '10px 20px', cursor: 'pointer', backgroundColor: 'green', color: 'white', border: 'none', borderRadius: '4px' }}
             >
               Confirm Import ({result.valid} rows)
@@ -139,4 +167,3 @@ const ImportView: React.FC = () => {
 }
 
 export default ImportView
-

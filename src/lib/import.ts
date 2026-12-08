@@ -14,12 +14,20 @@ export interface ImportResult {
   errors: ImportError[]
 }
 
+// CSV (header: true, dynamicTyping off) ki har value string hoti hai
+type CsvRow = Record<string, string>
+
+interface ImportUser {
+  id: string | number
+  role?: string | null
+}
+
 export async function validatePartsCSV(
   csvContent: string,
   payload: Payload
 ): Promise<ImportResult> {
   const parsed = Papa.parse(csvContent, { header: true, skipEmptyLines: true })
-  const rows = parsed.data as Record<string, unknown>[]
+  const rows = parsed.data as CsvRow[]
   const errors: ImportError[] = []
   let validCount = 0
   let invalidCount = 0
@@ -33,7 +41,7 @@ export async function validatePartsCSV(
     'price_pkr',
     'stock',
   ]
-  
+
   const headers = parsed.meta.fields || []
   for (const col of requiredColumns) {
     if (!headers.includes(col)) {
@@ -92,7 +100,7 @@ export async function validatePartsCSV(
       }
     }
 
-    // 6. Unknown brand (slug or name - let's assume slug for consistency)
+    // 6. Unknown brand (slug)
     if (row.brand) {
       const brand = await payload.find({
         collection: 'brands',
@@ -125,7 +133,7 @@ export async function validateFitmentCSV(
   payload: Payload
 ): Promise<ImportResult> {
   const parsed = Papa.parse(csvContent, { header: true, skipEmptyLines: true })
-  const rows = parsed.data as Record<string, unknown>[]
+  const rows = parsed.data as CsvRow[]
   const errors: ImportError[] = []
   let validCount = 0
   let invalidCount = 0
@@ -230,19 +238,19 @@ export async function importParts(
   payload: Payload
 ): Promise<ImportResult> {
   const parsed = Papa.parse(csvContent, { header: true, skipEmptyLines: true })
-  const rows = parsed.data as Record<string, unknown>[]
+  const rows = parsed.data as CsvRow[]
   const result = await validatePartsCSV(csvContent, payload)
-  
-  if (result.invalid > 0) {
-    // Only import valid rows as per requirement "Only after staff press Confirm are the valid rows applied; invalid rows are skipped"
-  }
 
-  const validErrors = new Set(result.errors.map(e => e.row))
+  // Required column missing ho to kuch import na karein
+  if (result.errors.some((e) => e.row === 0)) return result
+
+  // Invalid rows skip hoti hain, sirf valid rows import hoti hain
+  const errorRows = new Set(result.errors.map((e) => e.row))
 
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i]
     const rowNum = i + 2
-    if (validErrors.has(rowNum)) continue
+    if (errorRows.has(rowNum)) continue
 
     // Upsert by SKU
     const existing = await payload.find({
@@ -303,18 +311,21 @@ export async function importParts(
 export async function importFitment(
   csvContent: string,
   payload: Payload,
-  user: any
+  user: ImportUser
 ): Promise<ImportResult> {
   const parsed = Papa.parse(csvContent, { header: true, skipEmptyLines: true })
-  const rows = parsed.data as Record<string, unknown>[]
+  const rows = parsed.data as CsvRow[]
   const result = await validateFitmentCSV(csvContent, payload)
-  
-  const validErrors = new Set(result.errors.map(e => e.row))
+
+  // Required column missing ho to kuch import na karein
+  if (result.errors.some((e) => e.row === 0)) return result
+
+  const errorRows = new Set(result.errors.map((e) => e.row))
 
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i]
     const rowNum = i + 2
-    if (validErrors.has(rowNum)) continue
+    if (errorRows.has(rowNum)) continue
 
     // Find Part
     const partDoc = await payload.find({
@@ -367,24 +378,20 @@ export async function importFitment(
       limit: 1,
     })
 
-    // Verification Logic:
-    // Imported fitment rows start with verified = no, 
-    // unless the verified column says yes AND the logged-in user has the Checker role.
-    let verified = false
-    if (row.verified?.toLowerCase() === 'yes' && (user.role === 'checker' || user.role === 'admin')) {
-      verified = true
-    }
+    // Imported fitment rows start with verified = no, unless the verified
+    // column says yes AND the logged-in user is a Checker or Admin.
+    const verified =
+      row.verified?.toLowerCase() === 'yes' &&
+      (user.role === 'checker' || user.role === 'admin')
 
-    const data: any = {
+    const data = {
       part: partId,
       vehicle: vehicleId,
       position_note: row.position,
       verified,
-    }
-
-    if (verified) {
-      data.verified_by = user.id
-      data.verified_at = new Date().toISOString()
+      ...(verified
+        ? { verified_by: user.id, verified_at: new Date().toISOString() }
+        : {}),
     }
 
     if (existing.totalDocs > 0) {
