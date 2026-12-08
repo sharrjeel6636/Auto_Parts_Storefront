@@ -2,6 +2,7 @@
 
 
 export const ImportJobs: CollectionConfig = {
+  slug: 'import_jobs',
   admin: {
     useAsTitle: 'file',
     defaultColumns: ['file', 'fileType', 'status', 'rows_imported', 'rows_failed', 'createdBy', 'createdAt'],
@@ -154,4 +155,5 @@ export const ImportJobs: CollectionConfig = {
           data.createdBy = req.user.id
         return data
     ],
+
 
