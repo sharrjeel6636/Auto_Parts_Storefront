@@ -14,15 +14,15 @@
     "seed": "tsx src/seed.ts"
   },
   "dependencies": {
-    "@payloadcms/db-postgres": "^3.0.0",
-    "@payloadcms/next": "^3.0.0",
-    "@payloadcms/richtext-lexical": "^3.0.0",
+    "@payloadcms/db-postgres": "3.93.0",
+    "@payloadcms/next": "3.93.0",
+    "@payloadcms/richtext-lexical": "3.93.0",
     "clsx": "^2.1.1",
     "graphql": "^16.8.1",
     "meilisearch": "^0.38.0",
     "next": "^14.2.35",
     "papaparse": "^5.7.1",
-    "payload": "^3.0.0",
+    "payload": "3.93.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "tailwind-merge": "^2.3.0"
