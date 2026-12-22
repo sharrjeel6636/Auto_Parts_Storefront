@@ -17,6 +17,7 @@
     "@payloadcms/db-postgres": "3.93.0",
     "@payloadcms/next": "3.93.0",
     "@payloadcms/richtext-lexical": "3.93.0",
+    "@payloadcms/ui": "3.93.0",
     "clsx": "^2.1.1",
     "graphql": "^16.8.1",
     "meilisearch": "^0.38.0",
