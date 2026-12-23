@@ -1,13 +1,14 @@
 'use client'
 
-import React from 'react'
+import React, { use } from 'react'
 import Link from 'next/link'
 import { StickyBar } from '@/components/StickyBar'
 import { FitmentBadge } from '@/components/FitmentBadge'
 
-export default function ProductDetailPage({ params }: { params: { id: string } }) {
+export default function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params)
   const part = {
-    id: params.id,
+    id: id,
     name: 'Front Brake Pads Ceramic',
     partNumber: '04465-02220',
     price: 8500,
