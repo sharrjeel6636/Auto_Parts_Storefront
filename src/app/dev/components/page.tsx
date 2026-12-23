@@ -15,6 +15,23 @@ import { BottomNav } from '@/components/ui/BottomNav'
 import { StickyActionBar } from '@/components/ui/StickyActionBar'
 import { YourCarBar } from '@/components/ui/YourCarBar'
 import { BottomSheet } from '@/components/ui/BottomSheet'
+import { PageContainer } from '@/components/ui/PageContainer'
+
+const sizes = [
+  { label: 'Phone', width: 390 },
+  { label: 'Tablet', width: 768 },
+  { label: 'Desktop', width: 1280 },
+]
+
+const responsiveComponents = [
+  { slug: 'header', name: 'Header and TopBar', note: 'Phone: page bar. From 768 px: top bar with a page title row.', height: 220 },
+  { slug: 'bottom-nav', name: 'BottomNav', note: 'Phone only. Empty from 768 px.', height: 100 },
+  { slug: 'sticky-action-bar', name: 'StickyActionBar', note: 'Phone and tablet. Empty from 1024 px.', height: 180 },
+  { slug: 'your-car-bar', name: 'YourCarBar', note: 'A card up to 1024 px, then a slim row.', height: 200 },
+  { slug: 'bottom-sheet', name: 'BottomSheet', note: 'Phone: sheet from the bottom. From 768 px: centred dialog.', height: 320 },
+  { slug: 'part-card', name: 'PartCard', note: 'One, two and three columns.', height: 480 },
+  { slug: 'footer', name: 'Footer', note: 'All sizes.', height: 300 },
+]
 
 export default function DevComponentsPage() {
   if (process.env.NODE_ENV === 'production') {
@@ -27,10 +44,10 @@ export default function DevComponentsPage() {
   const [vehicle, setVehicle] = useState('Select your car')
 
   return (
-    <div className="w-[390px] mx-auto bg-surface-paper min-h-screen pb-32">
+    <div className="bg-surface-paper min-h-screen pb-32">
       <Header title="Design System Showcase" showBack onBack={() => alert('Back clicked')} />
 
-      <div className="p-4 flex flex-col gap-6">
+      <PageContainer className="p-4 flex flex-col gap-6">
         {/* Typography & Colors */}
         <Card>
           <h2 className="font-barlow text-2xl font-bold uppercase tracking-wide text-ink-navy mb-2">
@@ -130,7 +147,35 @@ export default function DevComponentsPage() {
             <Button variant="secondary" onClick={() => setSheetOpen(true)}>Open Bottom Sheet</Button>
           </div>
         </Card>
-      </div>
+
+        {/* Each frame has its own viewport width, so the real breakpoints apply inside it */}
+        {responsiveComponents.map(({ slug, name, note, height }) => (
+          <Card key={slug}>
+            <h3 className="font-barlow text-lg font-bold uppercase">{name}</h3>
+            <p className="mb-3 text-sm text-text-secondary">{note}</p>
+            <div className="flex flex-col gap-4">
+              {sizes.map(({ label, width }) => (
+                <div key={width}>
+                  <p className="mb-1 text-sm font-medium text-ink-navy">
+                    {label} ({width} px)
+                  </p>
+                  {/* The border is here because one on the iframe would narrow its viewport */}
+                  <div className="w-fit max-w-full overflow-x-auto border border-line-default">
+                    <iframe
+                      src={`/dev/components/${slug}`}
+                      title={`${name} at ${width} px`}
+                      width={width}
+                      height={height}
+                      loading="lazy"
+                      className="block max-w-none"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        ))}
+      </PageContainer>
 
       <BottomSheet isOpen={sheetOpen} onClose={() => setSheetOpen(false)} title="Select Vehicle">
         <div className="flex flex-col gap-3">

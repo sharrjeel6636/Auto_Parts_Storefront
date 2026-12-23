@@ -20,7 +20,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   ]
 
   return (
-    <nav className={`fixed bottom-0 left-0 right-0 max-w-[390px] mx-auto bg-surface-white border-t border-line-default h-16 flex items-center justify-around z-40 px-2 ${className}`}>
+    <nav className={`fixed bottom-0 left-0 right-0 bg-surface-white border-t border-line-default h-16 flex items-center justify-around z-40 px-2 md:hidden ${className}`}>
       {tabs.map((tab) => {
         const isActive = activeTab === tab.id
         return (
