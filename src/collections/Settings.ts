@@ -1,4 +1,5 @@
 import type { GlobalConfig } from 'payload'
+import { defaultShop } from '../lib/shop'
 
 export const Settings: GlobalConfig = {
   slug: 'settings',
@@ -9,13 +10,18 @@ export const Settings: GlobalConfig = {
     {
       name: 'storeName',
       type: 'text',
-      defaultValue: 'H.M TRADERS',
+      defaultValue: defaultShop.name,
       required: true,
+    },
+    {
+      name: 'tagline',
+      type: 'text',
+      defaultValue: defaultShop.tagline,
     },
     {
       name: 'whatsappNumber',
       type: 'text',
-      defaultValue: '+923001234567',
+      defaultValue: defaultShop.whatsappNumber,
       required: true,
     },
     {

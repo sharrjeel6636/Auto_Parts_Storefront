@@ -1,6 +1,5 @@
 import { Payload } from 'payload'
 import Papa from 'papaparse'
-import { normalizePartNumber } from './normalizer'
 
 export interface ImportError {
   row: number
@@ -15,12 +14,55 @@ export interface ImportResult {
   errors: ImportError[]
 }
 
+/** CSV cells are always strings; optional columns may be absent from the file. */
+interface PartCsvRow {
+  sku: string
+  part_number: string
+  title: string
+  category: string
+  brand: string
+  price_pkr: string
+  stock: string
+  origin?: string
+  condition?: string
+  position?: string
+  pieces_per_set?: string
+  warranty_months?: string
+  heavy?: string
+}
+
+interface FitmentCsvRow {
+  part_number: string
+  make: string
+  model: string
+  year_from: string
+  year_to: string
+  engine: string
+  position?: string
+  verified?: string
+}
+
+/** The parts of the logged-in user that decide fitment verification. */
+export interface ImportUser {
+  id: number | string
+  role?: string
+}
+
+interface FitmentData {
+  part: number | string
+  vehicle: number | string
+  position_note?: string
+  verified: boolean
+  verified_by?: number | string
+  verified_at?: string
+}
+
 export async function validatePartsCSV(
   csvContent: string,
   payload: Payload
 ): Promise<ImportResult> {
-  const parsed = Papa.parse(csvContent, { header: true, skipEmptyLines: true })
-  const rows = parsed.data as any[]
+  const parsed = Papa.parse<PartCsvRow>(csvContent, { header: true, skipEmptyLines: true })
+  const rows = parsed.data
   const errors: ImportError[] = []
   let validCount = 0
   let invalidCount = 0
@@ -125,8 +167,8 @@ export async function validateFitmentCSV(
   csvContent: string,
   payload: Payload
 ): Promise<ImportResult> {
-  const parsed = Papa.parse(csvContent, { header: true, skipEmptyLines: true })
-  const rows = parsed.data as any[]
+  const parsed = Papa.parse<FitmentCsvRow>(csvContent, { header: true, skipEmptyLines: true })
+  const rows = parsed.data
   const errors: ImportError[] = []
   let validCount = 0
   let invalidCount = 0
@@ -230,8 +272,8 @@ export async function importParts(
   csvContent: string,
   payload: Payload
 ): Promise<ImportResult> {
-  const parsed = Papa.parse(csvContent, { header: true, skipEmptyLines: true })
-  const rows = parsed.data as any[]
+  const parsed = Papa.parse<PartCsvRow>(csvContent, { header: true, skipEmptyLines: true })
+  const rows = parsed.data
   const result = await validatePartsCSV(csvContent, payload)
   
   if (result.invalid > 0) {
@@ -304,10 +346,10 @@ export async function importParts(
 export async function importFitment(
   csvContent: string,
   payload: Payload,
-  user: any
+  user: ImportUser
 ): Promise<ImportResult> {
-  const parsed = Papa.parse(csvContent, { header: true, skipEmptyLines: true })
-  const rows = parsed.data as any[]
+  const parsed = Papa.parse<FitmentCsvRow>(csvContent, { header: true, skipEmptyLines: true })
+  const rows = parsed.data
   const result = await validateFitmentCSV(csvContent, payload)
   
   const validErrors = new Set(result.errors.map(e => e.row))
@@ -376,7 +418,7 @@ export async function importFitment(
       verified = true
     }
 
-    const data: any = {
+    const data: FitmentData = {
       part: partId,
       vehicle: vehicleId,
       position_note: row.position,

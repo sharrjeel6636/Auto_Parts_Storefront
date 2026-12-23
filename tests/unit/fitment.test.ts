@@ -50,7 +50,7 @@ describe('Fitment Engine - Domain Rules', () => {
       const result = getFitmentStatus(mockVehicle, part)
       expect(result.status).toBe('fits')
       expect(result.label).toBe('Fits your car')
-      expect(result.colorClass).toContain('bg-emerald-50')
+      expect(result.colorClass).toContain('bg-status-fits-light')
     })
 
     it('returns fits even when fitmentComplete is false but verified row exists', () => {
@@ -75,7 +75,7 @@ describe('Fitment Engine - Domain Rules', () => {
       const result = getFitmentStatus(mockVehicle, part)
       expect(result.status).toBe('nofit')
       expect(result.label).toBe('Does not fit')
-      expect(result.colorClass).toContain('bg-red-50')
+      expect(result.colorClass).toContain('bg-status-nofit-light')
     })
 
     it('returns nofit when fitmentComplete=true and verifiedVehicleIds is empty', () => {

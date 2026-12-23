@@ -2,9 +2,11 @@
 
 import React from 'react'
 import Link from 'next/link'
+import { useShop } from '@/components/ShopProvider'
 import { WhatsAppButton } from '@/components/WhatsAppButton'
 
 export default function CheckoutPage() {
+  const shop = useShop()
   const subtotal = 8500
   const shipping = 300
   const total = subtotal + shipping
@@ -75,7 +77,7 @@ export default function CheckoutPage() {
           </div>
         </div>
 
-        <WhatsAppButton message="Hello H.M Traders, I have placed an order and would like to confirm details." label="Confirm on WhatsApp" className="w-full py-3 text-sm justify-center" />
+        <WhatsAppButton message={`Hello ${shop.name}, I have placed an order and would like to confirm details.`} label="Confirm on WhatsApp" className="w-full py-3 text-sm justify-center" />
 
         <button
           onClick={() => alert('Order placed successfully!')}

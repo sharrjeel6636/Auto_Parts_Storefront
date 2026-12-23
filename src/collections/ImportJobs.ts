@@ -1,4 +1,24 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, PayloadRequest } from 'payload'
+import type { ImportUser } from '../lib/import'
+
+interface DryRunBody {
+  fileType?: string
+  csvContent?: string
+  fileName?: string
+}
+
+interface ConfirmBody {
+  csvContent: string
+}
+
+/** Reads :id from the matched path. The router always sets it, so a missing id is a programming error. */
+function getRouteId(routeParams: PayloadRequest['routeParams']): string {
+  const id = routeParams?.id
+  if (typeof id !== 'string') {
+    throw new TypeError('Route parameter "id" is missing')
+  }
+  return id
+}
 
 export const ImportJobs: CollectionConfig = {
   slug: 'import_jobs',
@@ -137,7 +157,7 @@ export const ImportJobs: CollectionConfig = {
       path: '/dry-run',
       method: 'post',
       handler: async (req) => {
-        const { fileType, csvContent, fileName } = (req as any).json ? await (req as any).json() : {}
+        const { fileType, csvContent, fileName }: DryRunBody = req.json ? await req.json() : {}
         if (!fileType || !csvContent) {
           return Response.json({ error: 'Missing fileType or csvContent' }, { status: 400 })
         }
@@ -175,12 +195,12 @@ export const ImportJobs: CollectionConfig = {
       path: '/confirm/:id',
       method: 'post',
       handler: async (req) => {
-        const { id } = req.routeParams
-        const { csvContent } = (req as any).json ? await (req as any).json() : {}
+        const id = getRouteId(req.routeParams)
+        const { csvContent } = (req.json ? await req.json() : {}) as ConfirmBody
         
         const job = await req.payload.findByID({
           collection: 'import_jobs',
-          id: id as string,
+          id,
         })
 
         if (!job) {
@@ -192,7 +212,7 @@ export const ImportJobs: CollectionConfig = {
         if (job.fileType === 'parts') {
           result = await importParts(csvContent, req.payload)
         } else if (job.fileType === 'fitment') {
-          result = await importFitment(csvContent, req.payload, req.user)
+          result = await importFitment(csvContent, req.payload, req.user as ImportUser)
         } else {
           return Response.json({ error: 'Unsupported fileType' }, { status: 400 })
         }

@@ -3,12 +3,13 @@ import Link from 'next/link'
 import { BottomNav } from '@/components/BottomNav'
 import { FitmentBadge } from '@/components/FitmentBadge'
 
-export default function SearchPage({
+export default async function SearchPage({
   searchParams,
 }: {
-  searchParams: { q?: string; category?: string }
+  searchParams: Promise<{ q?: string; category?: string }>
 }) {
-  const query = searchParams.q || searchParams.category || ''
+  const { q, category } = await searchParams
+  const query = q || category || ''
 
   const sampleParts = [
     {

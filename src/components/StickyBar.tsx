@@ -1,4 +1,7 @@
+'use client'
+
 import React from 'react'
+import { useShop } from './ShopProvider'
 import { WhatsAppButton } from './WhatsAppButton'
 
 interface StickyBarProps {
@@ -11,9 +14,11 @@ interface StickyBarProps {
 export function StickyBar({
   price,
   onAddToCart,
-  whatsappMessage = 'Hello H.M Traders, I want to inquire about this part.',
+  whatsappMessage,
   primaryButtonLabel = 'Add to Cart',
 }: StickyBarProps) {
+  const shop = useShop()
+
   return (
     <div className="fixed bottom-0 left-0 right-0 bg-surface-white border-t border-line-default p-4 shadow-lg z-50 max-w-[390px] mx-auto flex items-center justify-between gap-3">
       {price !== undefined && (
@@ -24,7 +29,7 @@ export function StickyBar({
       )}
 
       <div className="flex items-center gap-2 flex-1 justify-end">
-        <WhatsAppButton message={whatsappMessage} label="WhatsApp" className="px-3 py-2 text-xs" />
+        <WhatsAppButton message={whatsappMessage ?? `Hello ${shop.name}, I want to inquire about this part.`} label="WhatsApp" className="px-3 py-2 text-xs" />
         {onAddToCart && (
           <button
             onClick={onAddToCart}

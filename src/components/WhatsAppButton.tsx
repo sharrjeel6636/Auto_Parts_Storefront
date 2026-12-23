@@ -1,4 +1,7 @@
+'use client'
+
 import React from 'react'
+import { useShop } from './ShopProvider'
 
 interface WhatsAppButtonProps {
   phoneNumber?: string
@@ -8,13 +11,16 @@ interface WhatsAppButtonProps {
 }
 
 export function WhatsAppButton({
-  phoneNumber = '+923001234567',
-  message = 'Hello H.M Traders, I want to confirm fitment / inquire about auto parts.',
+  phoneNumber,
+  message,
   label = 'Chat on WhatsApp',
   className = '',
 }: WhatsAppButtonProps) {
-  const cleanNumber = phoneNumber.replace(/[^0-9]/g, '')
-  const encodedMessage = encodeURIComponent(message)
+  const shop = useShop()
+  const cleanNumber = (phoneNumber ?? shop.whatsappNumber).replace(/[^0-9]/g, '')
+  const encodedMessage = encodeURIComponent(
+    message ?? `Hello ${shop.name}, I want to confirm fitment / inquire about auto parts.`
+  )
   const url = `https://wa.me/${cleanNumber}?text=${encodedMessage}`
 
   return (

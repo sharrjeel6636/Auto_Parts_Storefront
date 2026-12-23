@@ -57,6 +57,11 @@ auto_parts/
 
 ---
 
+## Shop Name and WhatsApp Number
+The shop name, tagline and WhatsApp number come from the **Settings** global. If it is empty or the database cannot be read, `NEXT_PUBLIC_SHOP_NAME` and `NEXT_PUBLIC_WHATSAPP_NUMBER` are used, then the defaults in `src/lib/shop.ts`.
+
+---
+
 ## How to Add an Environment Variable
 1. Add the variable to `.env.example` with a placeholder value (no secrets!).
 2. Add your local value to `.env` (which is gitignored).

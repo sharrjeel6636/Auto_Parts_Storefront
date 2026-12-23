@@ -1,13 +1,16 @@
 'use client'
 
-import React from 'react'
+import React, { use } from 'react'
 import Link from 'next/link'
 import { StickyBar } from '@/components/StickyBar'
 import { FitmentBadge } from '@/components/FitmentBadge'
+import { useShop } from '@/components/ShopProvider'
 
-export default function ProductDetailPage({ params }: { params: { id: string } }) {
+export default function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params)
+  const shop = useShop()
   const part = {
-    id: params.id,
+    id: id,
     name: 'Front Brake Pads Ceramic',
     partNumber: '04465-02220',
     price: 8500,
@@ -45,7 +48,7 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
             fitResult={{
               status: 'fits',
               label: 'Fits your car',
-              colorClass: 'bg-emerald-50 text-status/fits border border-status/fits',
+              colorClass: 'bg-status-fits-light text-status-fits border border-status-fits',
             }}
             partName={part.name}
             partNumber={part.partNumber}
@@ -63,7 +66,7 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
       <StickyBar
         price={part.price}
         onAddToCart={() => alert('Added to cart!')}
-        whatsappMessage={`Hello H.M Traders, I want to inquire about "${part.name}" (Part No: ${part.partNumber}).`}
+        whatsappMessage={`Hello ${shop.name}, I want to inquire about "${part.name}" (Part No: ${part.partNumber}).`}
         primaryButtonLabel="Add to Cart"
       />
     </div>
