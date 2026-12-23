@@ -2,17 +2,20 @@ import React from 'react'
 import Link from 'next/link'
 import { BottomNav } from '@/components/BottomNav'
 import { WhatsAppButton } from '@/components/WhatsAppButton'
+import { getShop } from '@/lib/settings'
 
-export default function HomePage() {
+export default async function HomePage() {
+  const shop = await getShop()
+
   return (
     <div className="flex flex-col min-h-screen">
       {/* Header */}
       <header className="bg-ink-navy text-white p-4 flex items-center justify-between">
         <div>
-          <h1 className="font-barlow font-bold text-2xl tracking-wide">H.M TRADERS</h1>
-          <p className="text-xs text-surface-paper opacity-80">Genuine Auto Parts Pakistan</p>
+          <h1 className="font-barlow font-bold text-2xl tracking-wide">{shop.name}</h1>
+          <p className="text-xs text-surface-paper opacity-80">{shop.tagline}</p>
         </div>
-        <WhatsAppButton message="Hello H.M Traders, I need help finding an auto part." label="WhatsApp" className="text-xs py-1.5 px-3" />
+        <WhatsAppButton message={`Hello ${shop.name}, I need help finding an auto part.`} label="WhatsApp" className="text-xs py-1.5 px-3" />
       </header>
 
       {/* Announcement Banner */}

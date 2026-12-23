@@ -4,9 +4,11 @@ import React, { use } from 'react'
 import Link from 'next/link'
 import { StickyBar } from '@/components/StickyBar'
 import { FitmentBadge } from '@/components/FitmentBadge'
+import { useShop } from '@/components/ShopProvider'
 
 export default function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
+  const shop = useShop()
   const part = {
     id: id,
     name: 'Front Brake Pads Ceramic',
@@ -64,7 +66,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
       <StickyBar
         price={part.price}
         onAddToCart={() => alert('Added to cart!')}
-        whatsappMessage={`Hello H.M Traders, I want to inquire about "${part.name}" (Part No: ${part.partNumber}).`}
+        whatsappMessage={`Hello ${shop.name}, I want to inquire about "${part.name}" (Part No: ${part.partNumber}).`}
         primaryButtonLabel="Add to Cart"
       />
     </div>

@@ -1,4 +1,7 @@
+'use client'
+
 import React from 'react'
+import { useShop } from '@/components/ShopProvider'
 
 export interface HeaderProps {
   title?: string
@@ -9,12 +12,14 @@ export interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({
-  title = 'H.M TRADERS',
+  title,
   showBack = false,
   onBack,
   rightAction,
   className = '',
 }) => {
+  const shop = useShop()
+
   return (
     <header className={`sticky top-0 z-40 bg-surface-white border-b border-line-default px-4 h-14 flex items-center justify-between ${className}`}>
       <div className="flex items-center gap-3">
@@ -31,7 +36,7 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         )}
         <h1 className="font-barlow text-xl font-bold tracking-wider text-ink-navy">
-          {title}
+          {title ?? shop.name}
         </h1>
       </div>
       {rightAction && <div>{rightAction}</div>}
