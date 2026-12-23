@@ -46,7 +46,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
             fitResult={{
               status: 'fits',
               label: 'Fits your car',
-              colorClass: 'bg-emerald-50 text-status/fits border border-status/fits',
+              colorClass: 'bg-status-fits-light text-status-fits border border-status-fits',
             }}
             partName={part.name}
             partNumber={part.partNumber}

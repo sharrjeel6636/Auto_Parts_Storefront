@@ -45,7 +45,7 @@ export function getFitmentStatus(
     return {
       status: 'fits',
       label: 'Fits your car',
-      colorClass: 'bg-emerald-50 text-status/fits border border-status/fits',
+      colorClass: 'bg-status-fits-light text-status-fits border border-status-fits',
     }
   }
 
@@ -53,7 +53,7 @@ export function getFitmentStatus(
     return {
       status: 'nofit',
       label: 'Does not fit',
-      colorClass: 'bg-red-50 text-status/nofit border border-status/nofit',
+      colorClass: 'bg-status-nofit-light text-status-nofit border border-status-nofit',
     }
   }
 

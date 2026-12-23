@@ -5,6 +5,7 @@ const config: Config = {
     './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
     './src/components/**/*.{js,ts,jsx,tsx,mdx}',
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/lib/**/*.{js,ts,jsx,tsx}',
   ],
   theme: {
     extend: {
@@ -30,6 +31,8 @@ const config: Config = {
           nofit: 'var(--color-status-nofit, #D64545)',
           confirm: 'var(--color-status-confirm, #D97706)',
           'confirm-light': 'var(--color-status-confirm-light, #FFFBEB)',
+          'fits-light': 'var(--color-status-fits-light, #ECFDF5)',
+          'nofit-light': 'var(--color-status-nofit-light, #FEF2F2)',
         },
         brand: {
           whatsapp: 'var(--color-brand-whatsapp, #25D366)',
