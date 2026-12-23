@@ -1,4 +1,5 @@
 import type { CollectionConfig, PayloadRequest } from 'payload'
+import type { ImportUser } from '../lib/import'
 
 interface DryRunBody {
   fileType?: string
@@ -211,7 +212,7 @@ export const ImportJobs: CollectionConfig = {
         if (job.fileType === 'parts') {
           result = await importParts(csvContent, req.payload)
         } else if (job.fileType === 'fitment') {
-          result = await importFitment(csvContent, req.payload, req.user)
+          result = await importFitment(csvContent, req.payload, req.user as ImportUser)
         } else {
           return Response.json({ error: 'Unsupported fileType' }, { status: 400 })
         }

@@ -1,14 +1,20 @@
 'use client'
 
 import React, { useState } from 'react'
-import { useConfig } from '@payloadcms/ui'
+import type { ImportResult } from '../lib/import'
+
+type ImportFileType = 'parts' | 'fitment'
+
+interface ImportJobRef {
+  id: number | string
+}
 
 const ImportView: React.FC = () => {
   const [file, setFile] = useState<File | null>(null)
-  const [fileType, setFileType] = useState<'parts' | 'fitment'>('parts')
+  const [fileType, setFileType] = useState<ImportFileType>('parts')
   const [loading, setLoading] = useState(false)
-  const [result, setResult] = useState<any>(null)
-  const [job, setJob] = useState<any>(null)
+  const [result, setResult] = useState<ImportResult | null>(null)
+  const [job, setJob] = useState<ImportJobRef | null>(null)
   const [csvContent, setCsvContent] = useState<string>('')
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -78,7 +84,7 @@ const ImportView: React.FC = () => {
   const downloadErrorReport = () => {
     if (!result || !result.errors) return
     const headers = 'Row,Column,Reason\n'
-    const csv = result.errors.map((e: any) => `${e.row},"${e.column}","${e.reason}"`).join('\n')
+    const csv = result.errors.map((e) => `${e.row},"${e.column}","${e.reason}"`).join('\n')
     const blob = new Blob([headers + csv], { type: 'text/csv' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -92,7 +98,7 @@ const ImportView: React.FC = () => {
       <h1>CSV Import</h1>
       <div style={{ marginBottom: '20px' }}>
         <label style={{ marginRight: '10px' }}>File Type:</label>
-        <select value={fileType} onChange={(e) => setFileType(e.target.value as any)}>
+        <select value={fileType} onChange={(e) => setFileType(e.target.value as ImportFileType)}>
           <option value="parts">Parts</option>
           <option value="fitment">Fitment</option>
         </select>
