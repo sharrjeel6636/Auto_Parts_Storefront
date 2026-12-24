@@ -1,5 +1,32 @@
 import { describe, expect, it, vi } from 'vitest'
+import { Brands } from '../../src/collections/Brands'
 import { FitmentRelations } from '../../src/collections/FitmentRelations'
+import { slugify } from '../../src/lib/slug'
+
+describe('Brand slug', () => {
+  const save = async (name: string, taken: string[], originalDoc?: { slug: string }) => {
+    const data: { name: string; slug?: string } = { name }
+    const count = vi.fn(async ({ where }) => ({ totalDocs: taken.includes(where.slug.equals) ? 1 : 0 }))
+    await Brands.hooks?.beforeValidate?.[0]({ data, originalDoc, req: { payload: { count } } } as never)
+    return data.slug
+  }
+
+  it('comes from the name', async () => {
+    expect(slugify('Toyota Genuine (OEM)')).toBe('toyota-genuine-oem')
+    expect(slugify('Citroën')).toBe('citroen')
+    expect(slugify(slugify('Sample Brand A'))).toBe('sample-brand-a')
+    expect(await save('Denso', [])).toBe('denso')
+  })
+
+  it('is unique', async () => {
+    expect(await save('A&B', ['a-b', 'a-b-2'])).toBe('a-b-3')
+    expect(await save('ٹویوٹا', [])).toBe('brand')
+  })
+
+  it('does not change when the brand is renamed', async () => {
+    expect(await save('Denso Japan', [], { slug: 'denso' })).toBe('denso')
+  })
+})
 
 describe('Fitment verification hook', () => {
   const verify = async (user: object | null, data: object, originalDoc?: object) => {

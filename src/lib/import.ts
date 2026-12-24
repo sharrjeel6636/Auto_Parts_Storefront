@@ -1,5 +1,6 @@
 import { Payload } from 'payload'
 import Papa from 'papaparse'
+import { slugify } from './slug'
 
 export interface ImportError {
   row: number
@@ -135,11 +136,11 @@ export async function validatePartsCSV(
       }
     }
 
-    // 6. Unknown brand (slug or name - let's assume slug for consistency)
+    // 6. Unknown brand (slug, or a name that gives that slug)
     if (row.brand) {
       const brand = await payload.find({
         collection: 'brands',
-        where: { slug: { equals: row.brand } },
+        where: { slug: { equals: slugify(row.brand) } },
         limit: 1,
       })
       if (brand.totalDocs === 0) {
@@ -302,7 +303,7 @@ export async function importParts(
 
     const brand = await payload.find({
       collection: 'brands',
-      where: { slug: { equals: row.brand } },
+      where: { slug: { equals: slugify(row.brand) } },
       limit: 1,
     })
 
