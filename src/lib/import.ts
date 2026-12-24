@@ -271,7 +271,8 @@ export async function validateFitmentCSV(
 
 export async function importParts(
   csvContent: string,
-  payload: Payload
+  payload: Payload,
+  user: ImportUser
 ): Promise<ImportResult> {
   const parsed = Papa.parse<PartCsvRow>(csvContent, { header: true, skipEmptyLines: true })
   const rows = parsed.data
@@ -329,11 +330,13 @@ export async function importParts(
         collection: 'parts',
         id: existing.docs[0].id,
         data,
+        user,
       })
     } else {
       await payload.create({
         collection: 'parts',
         data,
+        user,
       })
     }
   }
@@ -413,11 +416,16 @@ export async function importFitment(
 
     // Verification Logic:
     // Imported fitment rows start with verified = no, 
-    // unless the verified column says yes AND the logged-in user has the Checker role.
-    let verified = false
-    if (row.verified?.toLowerCase() === 'yes' && (user.role === 'checker' || user.role === 'admin')) {
-      verified = true
-    }
+    // unless the verified column says yes AND the logged-in user has the Checker role
+    // AND someone else created the row. New rows are created by this user, so they stay unverified.
+    const existingRow = existing.docs[0]
+    const createdBy = existingRow?.createdBy
+    const createdById = createdBy && typeof createdBy === 'object' ? createdBy.id : createdBy
+    const verified =
+      row.verified?.toLowerCase() === 'yes' &&
+      (user.role === 'checker' || user.role === 'admin') &&
+      existing.totalDocs > 0 &&
+      String(createdById) !== String(user.id)
 
     const data: FitmentData = {
       part: partId,
@@ -436,11 +444,13 @@ export async function importFitment(
         collection: 'fitment',
         id: existing.docs[0].id,
         data,
+        user,
       })
     } else {
       await payload.create({
         collection: 'fitment',
         data,
+        user,
       })
     }
   }

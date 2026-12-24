@@ -1,4 +1,5 @@
 import type { CollectionConfig, PayloadRequest } from 'payload'
+import { adminOnly, allow, hasRole, IMPORT_ROLES } from '../lib/access'
 import type { ImportUser } from '../lib/import'
 
 interface DryRunBody {
@@ -20,6 +21,15 @@ function getRouteId(routeParams: PayloadRequest['routeParams']): string {
   return id
 }
 
+/** The response to send when this request may not import, or null when it may. */
+function denyImport(req: PayloadRequest): Response | null {
+  if (!req.user) return Response.json({ error: 'Please log in first' }, { status: 401 })
+  if (!hasRole(req.user, IMPORT_ROLES)) {
+    return Response.json({ error: 'Your role cannot import files' }, { status: 403 })
+  }
+  return null
+}
+
 export const ImportJobs: CollectionConfig = {
   slug: 'import_jobs',
   admin: {
@@ -37,22 +47,10 @@ export const ImportJobs: CollectionConfig = {
     },
   },
   access: {
-    read: ({ req: { user } }) => {
-      if (!user) return false
-      return ['admin', 'data_entry', 'checker'].includes(user.role)
-    },
-    create: ({ req: { user } }) => {
-      if (!user) return false
-      return ['admin', 'data_entry', 'checker'].includes(user.role)
-    },
-    update: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
-    delete: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
+    read: allow(IMPORT_ROLES),
+    create: allow(IMPORT_ROLES),
+    update: adminOnly,
+    delete: adminOnly,
   },
   fields: [
     {
@@ -157,6 +155,9 @@ export const ImportJobs: CollectionConfig = {
       path: '/dry-run',
       method: 'post',
       handler: async (req) => {
+        const denied = denyImport(req)
+        if (denied) return denied
+
         const { fileType, csvContent, fileName }: DryRunBody = req.json ? await req.json() : {}
         if (!fileType || !csvContent) {
           return Response.json({ error: 'Missing fileType or csvContent' }, { status: 400 })
@@ -195,6 +196,9 @@ export const ImportJobs: CollectionConfig = {
       path: '/confirm/:id',
       method: 'post',
       handler: async (req) => {
+        const denied = denyImport(req)
+        if (denied) return denied
+
         const id = getRouteId(req.routeParams)
         const { csvContent } = (req.json ? await req.json() : {}) as ConfirmBody
         
@@ -210,7 +214,7 @@ export const ImportJobs: CollectionConfig = {
         const { importParts, importFitment } = await import('../lib/import')
         let result
         if (job.fileType === 'parts') {
-          result = await importParts(csvContent, req.payload)
+          result = await importParts(csvContent, req.payload, req.user as ImportUser)
         } else if (job.fileType === 'fitment') {
           result = await importFitment(csvContent, req.payload, req.user as ImportUser)
         } else {
@@ -236,9 +240,10 @@ export const ImportJobs: CollectionConfig = {
     },
   ],
   hooks: {
-    beforeChange: [
+    // Before validation, because createdBy is a required field.
+    beforeValidate: [
       ({ data, req, operation }) => {
-        if (operation === 'create' && req.user) {
+        if (data && operation === 'create' && req.user) {
           data.createdBy = req.user.id
         }
         return data

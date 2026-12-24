@@ -6,6 +6,7 @@ import { Categories } from '../../src/collections/Categories'
 import { Customers } from '../../src/collections/Customers'
 import { FitmentRelations } from '../../src/collections/FitmentRelations'
 import { GarageVehicles } from '../../src/collections/GarageVehicles'
+import { ImportJobs } from '../../src/collections/ImportJobs'
 import { Media } from '../../src/collections/Media'
 import { Orders } from '../../src/collections/Orders'
 import { PartNumberAliases } from '../../src/collections/PartNumberAliases'
@@ -161,5 +162,29 @@ describe('Users', () => {
     expect(await runHook(null, 0)).toBe('admin')
     expect(await runHook(null, 1)).toBe('customer')
     expect(await runHook({ id: 1, role: 'admin' }, 1)).toBe('customer')
+  })
+})
+
+describe('Import endpoints', () => {
+  const endpoints = ImportJobs.endpoints || []
+
+  it('covers both endpoints', () => {
+    expect(endpoints.map(({ method, path }) => `${method} ${path}`)).toEqual(['post /dry-run', 'post /confirm/:id'])
+  })
+
+  it.each(endpoints.map((e) => [e.path, e] as const))('%s: 401 without login, 403 for other roles', async (_, { handler }) => {
+    // Without a body or route id the allowed roles get past the check and fail later.
+    const statusFor = async (who: Who) => {
+      try {
+        return (await handler({ ...requestAs(who), routeParams: {} } as never)).status
+      } catch {
+        return 'past the check'
+      }
+    }
+    expect(await statusFor('anonymous')).toBe(401)
+    for (const who of ['orders', 'customer', 'wholesale'] as const) expect(await statusFor(who)).toBe(403)
+    for (const who of ['admin', 'data_entry', 'checker'] as const) {
+      expect([400, 'past the check']).toContain(await statusFor(who))
+    }
   })
 })
