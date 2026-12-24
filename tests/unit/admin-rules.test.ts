@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Brands } from '../../src/collections/Brands'
 import { FitmentRelations } from '../../src/collections/FitmentRelations'
-import { getPayloadSecret } from '../../src/lib/env'
+import { assertSeedAllowed, getPayloadSecret } from '../../src/lib/env'
 import { slugify } from '../../src/lib/slug'
 
 afterEach(() => {
@@ -74,5 +74,26 @@ describe('PAYLOAD_SECRET', () => {
     vi.stubEnv('NEXT_PHASE', 'phase-production-build')
     vi.stubEnv('PAYLOAD_SECRET', '')
     expect(getPayloadSecret()).toBe('')
+  })
+})
+
+describe('Seed script', () => {
+  it('refuses to run in production or on Vercel', () => {
+    vi.stubEnv('DATABASE_URI', 'postgres://u:p@localhost:5432/db')
+    vi.stubEnv('VERCEL', '')
+    vi.stubEnv('NODE_ENV', 'production')
+    expect(() => assertSeedAllowed()).toThrow('production')
+    vi.stubEnv('NODE_ENV', 'development')
+    vi.stubEnv('VERCEL', '1')
+    expect(() => assertSeedAllowed()).toThrow('production')
+  })
+
+  it('refuses a hosted database and accepts a local one', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    vi.stubEnv('VERCEL', '')
+    vi.stubEnv('DATABASE_URI', 'postgres://u:p@ep-cool-name-pooler.neon.tech/db')
+    expect(() => assertSeedAllowed()).toThrow('local database')
+    vi.stubEnv('DATABASE_URI', 'postgres://u:p@localhost:5432/db')
+    expect(() => assertSeedAllowed()).not.toThrow()
   })
 })
