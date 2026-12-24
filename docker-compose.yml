@@ -10,7 +10,7 @@ services:
       - "3000:3000"
     environment:
       - DATABASE_URI=postgres://postgres:password@postgres:5432/hm_traders
-      - PAYLOAD_SECRET=${PAYLOAD_SECRET:-fallback-secret-key-123456}
+      - PAYLOAD_SECRET=${PAYLOAD_SECRET:?Set PAYLOAD_SECRET in .env to at least 32 characters}
       - MEILISEARCH_HOST=http://meilisearch:7700
       - MEILISEARCH_MASTER_KEY=${MEILISEARCH_MASTER_KEY:-masterKey123!}
       - NEXT_PUBLIC_SHOP_NAME=${NEXT_PUBLIC_SHOP_NAME:-H.M TRADERS}

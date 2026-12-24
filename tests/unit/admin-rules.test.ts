@@ -1,7 +1,12 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Brands } from '../../src/collections/Brands'
 import { FitmentRelations } from '../../src/collections/FitmentRelations'
+import { getPayloadSecret } from '../../src/lib/env'
 import { slugify } from '../../src/lib/slug'
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
 
 describe('Brand slug', () => {
   const save = async (name: string, taken: string[], originalDoc?: { slug: string }) => {
@@ -49,5 +54,25 @@ describe('Fitment verification hook', () => {
     await expect(verify(checker, {}, { createdBy: 2 })).rejects.toThrow('different person')
     await expect(verify(checker, {}, { createdBy: { id: 2 } })).rejects.toThrow('different person')
     await expect(verify(checker, { verified_by: 9, createdBy: 9 })).rejects.toThrow('different person')
+  })
+})
+
+describe('PAYLOAD_SECRET', () => {
+  it('needs 32 characters in production', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubEnv('NEXT_PHASE', '')
+    for (const secret of ['', 'x'.repeat(31)]) {
+      vi.stubEnv('PAYLOAD_SECRET', secret)
+      expect(() => getPayloadSecret()).toThrow('32 characters')
+    }
+    vi.stubEnv('PAYLOAD_SECRET', 'x'.repeat(32))
+    expect(getPayloadSecret()).toHaveLength(32)
+  })
+
+  it('may be missing while building', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubEnv('NEXT_PHASE', 'phase-production-build')
+    vi.stubEnv('PAYLOAD_SECRET', '')
+    expect(getPayloadSecret()).toBe('')
   })
 })
