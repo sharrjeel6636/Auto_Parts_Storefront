@@ -1,4 +1,5 @@
-import type { CollectionConfig } from 'payload'
+import { APIError, type CollectionConfig } from 'payload'
+import { adminOnly, allow, IMPORT_ROLES, staffOnly } from '../lib/access'
 
 export const FitmentRelations: CollectionConfig = {
   slug: 'fitment',
@@ -7,21 +8,11 @@ export const FitmentRelations: CollectionConfig = {
     defaultColumns: ['part', 'vehicle', 'verified', 'verified_by', 'verified_at', 'source'],
   },
   access: {
-    read: () => true,
-    create: ({ req: { user } }) => {
-      if (!user) return false
-      return ['admin', 'data_entry', 'checker'].includes(user.role)
-    },
-    update: ({ req: { user } }) => {
-      if (!user) return false
-      // Data entry cannot update fitment (only create)
-      // Only checker and admin can update (for verification)
-      return ['admin', 'checker'].includes(user.role)
-    },
-    delete: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
+    read: staffOnly,
+    create: allow(IMPORT_ROLES),
+    // Data entry can add rows but not change them; checkers and admins verify.
+    update: allow(['admin', 'checker']),
+    delete: adminOnly,
   },
   hooks: {
     beforeChange: [
@@ -29,6 +20,8 @@ export const FitmentRelations: CollectionConfig = {
         // Populate createdBy on create
         if (operation === 'create' && req.user) {
           data.createdBy = req.user.id
+        } else if (operation === 'update') {
+          delete data.createdBy
         }
         return data
       },
@@ -56,42 +49,34 @@ export const FitmentRelations: CollectionConfig = {
           })
           const duplicates = existing.docs.filter((doc) => String(doc.id) !== String(originalDoc?.id))
           if (duplicates.length > 0) {
-            throw new Error('Validation Error: Fitment must be unique per part and vehicle combination.')
+            throw new APIError('Fitment must be unique per part and vehicle combination.', 400, null, true)
           }
         }
 
         const isVerified = data.verified !== undefined ? data.verified : originalDoc?.verified
         const wasVerified = originalDoc?.verified === true
-        const verifiedBy = data.verified_by !== undefined ? data.verified_by : originalDoc?.verified_by
 
         // Rule: Only users with the Checker role can set verified
         // Only enforce on transition to verified (not when already verified)
         if (isVerified && !wasVerified) {
-          if (!user || user.role !== 'checker') {
-            if (user?.role === 'data_entry') {
-              throw new Error('Validation Error: Data entry staff cannot verify fitment.')
-            }
-            if (user?.role !== 'admin') {
-              throw new Error('Validation Error: Only users with the Checker role can set fitment as verified.')
-            }
+          if (user?.role === 'data_entry') {
+            throw new APIError('Data entry staff cannot verify fitment.', 400, null, true)
+          }
+          if (!user || !['checker', 'admin'].includes(user.role)) {
+            throw new APIError('Only users with the Checker role can set fitment as verified.', 400, null, true)
           }
 
           // Rule: The checker must be a different person from whoever created the row
-          const createdBy = originalDoc?.createdBy || data.createdBy || user?.id
-          const actualVerifiedBy = verifiedBy || user?.id
+          // Taken from the login and the saved row, never from the request, so it cannot be faked.
+          const creator = originalDoc?.createdBy ?? user.id
+          const creatorId = typeof creator === 'object' ? creator.id : creator
 
-          if (createdBy && actualVerifiedBy && String(createdBy) === String(actualVerifiedBy)) {
-            throw new Error('Validation Error: The checker must be a different person from whoever created the fitment row.')
+          if (String(creatorId) === String(user.id)) {
+            throw new APIError('The checker must be a different person from whoever created the fitment row.', 400, null, true)
           }
 
-          // Auto-set verified_by to current user if not provided
-          if (!data.verified_by && user) {
-            data.verified_by = user.id
-          }
-
-          if (!data.verified_at) {
-            data.verified_at = new Date().toISOString()
-          }
+          data.verified_by = user.id
+          data.verified_at = new Date().toISOString()
         }
 
         return data

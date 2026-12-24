@@ -1,10 +1,12 @@
 import type { GlobalConfig } from 'payload'
+import { adminOnly, staffOnly } from '../lib/access'
 import { defaultShop } from '../lib/shop'
 
 export const Settings: GlobalConfig = {
   slug: 'settings',
   access: {
-    read: () => true,
+    read: staffOnly,
+    update: adminOnly,
   },
   fields: [
     {

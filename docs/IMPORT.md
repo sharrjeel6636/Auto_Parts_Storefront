@@ -20,16 +20,16 @@ This guide explains how to import Parts and Fitment data using CSV files.
 - `part_number`: Manufacturer part number.
 - `title`: Display name.
 - `category`: Category slug (e.g., `brakes/brake-pads`).
-- `brand`: Brand slug.
+- `brand`: Brand slug or name (e.g., `toyota-genuine-oem` or `Toyota Genuine (OEM)`).
 - `price_pkr`: Number (no commas).
 - `stock`: Number.
 
 ### Fitment CSV
 - `part_number`: Must match an existing part.
 - `make`, `model`, `year_from`, `year_to`, `engine`: Must match an existing vehicle in the system.
-- `verified`: `yes` or `no`. Note: Only users with the **Checker** role can import as verified.
+- `verified`: `yes` or `no`. Note: `yes` only counts when a **Checker** or **Admin** imports a row that already exists and was created by someone else.
 
 ## Important Notes
 - **Upsert**: If a part with the same SKU already exists, it will be updated.
-- **Verification**: If you are not a Checker, all imported fitment rows will be set to "Unverified" regardless of the CSV column.
+- **Verification**: New fitment rows are always "Unverified", because the person who adds a row may not verify it. Rows imported by Data Entry are "Unverified" regardless of the CSV column.
 - **Search**: The search index is updated automatically after import.

@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { catalogueAccess, staffOnly } from '../lib/access'
 import { normalizePartNumber } from '../lib/normalizer'
 
 export const PartNumberAliases: CollectionConfig = {
@@ -8,19 +9,8 @@ export const PartNumberAliases: CollectionConfig = {
     defaultColumns: ['number', 'normalised_number', 'type', 'part'],
   },
   access: {
-    read: () => true,
-    create: ({ req: { user } }) => {
-      if (!user) return false
-      return ['admin', 'data_entry'].includes(user.role)
-    },
-    update: ({ req: { user } }) => {
-      if (!user) return false
-      return ['admin', 'data_entry'].includes(user.role)
-    },
-    delete: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
+    ...catalogueAccess,
+    read: staffOnly,
   },
   hooks: {
     beforeValidate: [

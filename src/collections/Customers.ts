@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { orderAccess } from '../lib/access'
 
 export const Customers: CollectionConfig = {
   slug: 'customers',
@@ -6,18 +7,7 @@ export const Customers: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['name', 'phone', 'type', 'whatsapp_opt_in'],
   },
-  access: {
-    read: () => true,
-    create: () => true, // Public registration
-    update: ({ req: { user } }) => {
-      if (!user) return false
-      return ['admin', 'orders'].includes(user.role)
-    },
-    delete: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
-  },
+  access: orderAccess,
   fields: [
     {
       name: 'name',

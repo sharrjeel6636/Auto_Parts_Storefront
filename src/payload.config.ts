@@ -26,6 +26,9 @@ import { PartRequests } from './collections/PartRequests'
 import { ImportJobs } from './collections/ImportJobs'
 import { Settings } from './collections/Settings'
 import { Media } from './collections/Media'
+import { Users } from './collections/Users'
+import { getPayloadSecret, isBuildPhase } from './lib/env'
+import { migrations } from './migrations'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -33,35 +36,12 @@ const dirname = path.dirname(filename)
 export default buildConfig({
   admin: {
     user: 'users',
+    importMap: {
+      baseDir: dirname,
+    },
   },
   collections: [
-    {
-      slug: 'users',
-      auth: true,
-      access: {
-        read: () => true,
-      },
-      fields: [
-        {
-          name: 'name',
-          type: 'text',
-        },
-        {
-          name: 'role',
-          type: 'select',
-          options: [
-            { label: 'Admin', value: 'admin' },
-            { label: 'Data Entry', value: 'data_entry' },
-            { label: 'Checker', value: 'checker' },
-            { label: 'Orders', value: 'orders' },
-            { label: 'Customer', value: 'customer' },
-            { label: 'Wholesale', value: 'wholesale' },
-          ],
-          defaultValue: 'customer',
-          required: true,
-        },
-      ],
-    },
+    Users,
     Media,
     VehicleMakes,
     VehicleModels,
@@ -86,13 +66,27 @@ export default buildConfig({
   ],
   globals: [Settings],
   editor: lexicalEditor({}),
-  secret: process.env.PAYLOAD_SECRET || 'fallback-secret-key-123456',
+  secret: getPayloadSecret(),
+  // Nothing uses GraphQL, so it is not mounted.
+  graphQL: {
+    disable: true,
+  },
   db: postgresAdapter({
     pool: {
       connectionString: process.env.DATABASE_URI || 'postgres://postgres:password@localhost:5432/hm_traders',
+      // Every serverless instance has its own pool, so keep it small and let idle connections go.
+      max: 5,
+      idleTimeoutMillis: 10_000,
+      connectionTimeoutMillis: 10_000,
     },
+    migrationDir: path.resolve(dirname, 'migrations'),
+    // Locally the tables follow the code. In production only the committed migrations change them:
+    // pending ones run when the server first connects, but not from the parallel workers of a build.
+    push: process.env.NODE_ENV !== 'production',
+    prodMigrations: isBuildPhase() ? undefined : migrations,
   }),
   typescript: {
+    autoGenerate: false,
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
 })

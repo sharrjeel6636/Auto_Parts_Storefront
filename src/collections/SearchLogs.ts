@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { adminOnly } from '../lib/access'
 
 export const SearchLogs: CollectionConfig = {
   slug: 'search_logs',
@@ -8,16 +9,11 @@ export const SearchLogs: CollectionConfig = {
     hidden: true, // Hidden from admin sidebar by default
   },
   access: {
-    read: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
-    create: () => true, // System creates search logs
+    read: adminOnly,
+    // The server writes these through the Local API.
+    create: () => false,
     update: () => false,
-    delete: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
+    delete: adminOnly,
   },
   fields: [
     {

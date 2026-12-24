@@ -15,6 +15,7 @@ Welcome to H.M TRADERS, an online auto parts store built for the Pakistani marke
    ```bash
    cp .env.example .env
    ```
+   Set `PAYLOAD_SECRET` in it to at least 32 random characters.
 2. Start all services (App, PostgreSQL, Meilisearch) with Docker Compose:
    ```bash
    docker compose up --build
@@ -43,10 +44,13 @@ Welcome to H.M TRADERS, an online auto parts store built for the Pakistani marke
 ```
 auto_parts/
 ├── src/
-│   ├── app/                 # Next.js App Router (Routes, API endpoints like /api/health)
+│   ├── app/(site)/          # Storefront pages
+│   ├── app/(payload)/       # Payload admin (/admin) and REST API (/api)
+│   ├── app/api/health/      # Health check
 │   ├── collections/         # Payload CMS Collections (Vehicles, Parts, Categories, Orders, etc.)
 │   ├── components/          # Shared UI components (FitmentBadge, WhatsAppButton, BottomNav, StickyBar)
-│   ├── lib/                 # Domain logic (Fitment engine, Part number normalizer, Sentry)
+│   ├── lib/                 # Domain logic (Access rules, Fitment engine, Part number normalizer, Sentry)
+│   ├── migrations/          # Database migrations, run on the first database use in production
 │   └── i18n/                # Language files (en.json, ur.json)
 ├── tests/
 │   └── unit/                # Vitest unit tests
@@ -59,6 +63,11 @@ auto_parts/
 
 ## Shop Name and WhatsApp Number
 The shop name, tagline and WhatsApp number come from the **Settings** global. If it is empty or the database cannot be read, `NEXT_PUBLIC_SHOP_NAME` and `NEXT_PUBLIC_WHATSAPP_NUMBER` are used, then the defaults in `src/lib/shop.ts`.
+
+---
+
+## Deploying
+See [docs/DEPLOY.md](docs/DEPLOY.md) for Neon, Vercel, the first admin and the order to add data.
 
 ---
 

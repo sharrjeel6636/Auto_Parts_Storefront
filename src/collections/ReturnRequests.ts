@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { orderAccess } from '../lib/access'
 
 export const ReturnRequests: CollectionConfig = {
   slug: 'return_requests',
@@ -6,18 +7,7 @@ export const ReturnRequests: CollectionConfig = {
     useAsTitle: 'reason',
     defaultColumns: ['order', 'status', 'reason', 'createdAt'],
   },
-  access: {
-    read: () => true,
-    create: () => true, // Customers can create return requests
-    update: ({ req: { user } }) => {
-      if (!user) return false
-      return ['admin', 'orders'].includes(user.role)
-    },
-    delete: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
-  },
+  access: orderAccess,
   fields: [
     {
       name: 'order',

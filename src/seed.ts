@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { getPayload } from 'payload'
-import config from './payload.config'
+import { assertSeedAllowed } from './lib/env'
 
 interface SeedData {
   adminUser: any
@@ -27,6 +27,10 @@ async function findOrCreate(payload: any, collection: string, where: Record<stri
 }
 
 async function seed() {
+  assertSeedAllowed()
+  // Loaded after the check, so a refused run never touches the database.
+  const { default: config } = await import('./payload.config')
+
   console.log('Starting database seeding (sample data)...')
   const payload = await getPayload({ config })
 

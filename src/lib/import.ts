@@ -1,5 +1,6 @@
 import { Payload } from 'payload'
 import Papa from 'papaparse'
+import { slugify } from './slug'
 
 export interface ImportError {
   row: number
@@ -135,11 +136,11 @@ export async function validatePartsCSV(
       }
     }
 
-    // 6. Unknown brand (slug or name - let's assume slug for consistency)
+    // 6. Unknown brand (slug, or a name that gives that slug)
     if (row.brand) {
       const brand = await payload.find({
         collection: 'brands',
-        where: { slug: { equals: row.brand } },
+        where: { slug: { equals: slugify(row.brand) } },
         limit: 1,
       })
       if (brand.totalDocs === 0) {
@@ -270,7 +271,8 @@ export async function validateFitmentCSV(
 
 export async function importParts(
   csvContent: string,
-  payload: Payload
+  payload: Payload,
+  user: ImportUser
 ): Promise<ImportResult> {
   const parsed = Papa.parse<PartCsvRow>(csvContent, { header: true, skipEmptyLines: true })
   const rows = parsed.data
@@ -302,7 +304,7 @@ export async function importParts(
 
     const brand = await payload.find({
       collection: 'brands',
-      where: { slug: { equals: row.brand } },
+      where: { slug: { equals: slugify(row.brand) } },
       limit: 1,
     })
 
@@ -328,11 +330,13 @@ export async function importParts(
         collection: 'parts',
         id: existing.docs[0].id,
         data,
+        user,
       })
     } else {
       await payload.create({
         collection: 'parts',
         data,
+        user,
       })
     }
   }
@@ -412,11 +416,16 @@ export async function importFitment(
 
     // Verification Logic:
     // Imported fitment rows start with verified = no, 
-    // unless the verified column says yes AND the logged-in user has the Checker role.
-    let verified = false
-    if (row.verified?.toLowerCase() === 'yes' && (user.role === 'checker' || user.role === 'admin')) {
-      verified = true
-    }
+    // unless the verified column says yes AND the logged-in user has the Checker role
+    // AND someone else created the row. New rows are created by this user, so they stay unverified.
+    const existingRow = existing.docs[0]
+    const createdBy = existingRow?.createdBy
+    const createdById = createdBy && typeof createdBy === 'object' ? createdBy.id : createdBy
+    const verified =
+      row.verified?.toLowerCase() === 'yes' &&
+      (user.role === 'checker' || user.role === 'admin') &&
+      existing.totalDocs > 0 &&
+      String(createdById) !== String(user.id)
 
     const data: FitmentData = {
       part: partId,
@@ -435,11 +444,13 @@ export async function importFitment(
         collection: 'fitment',
         id: existing.docs[0].id,
         data,
+        user,
       })
     } else {
       await payload.create({
         collection: 'fitment',
         data,
+        user,
       })
     }
   }

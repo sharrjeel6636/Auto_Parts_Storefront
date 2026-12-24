@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { adminOnly, allow, ORDER_ROLES } from '../lib/access'
 
 export const PriceTiers: CollectionConfig = {
   slug: 'price_tiers',
@@ -8,19 +9,10 @@ export const PriceTiers: CollectionConfig = {
     group: 'Phase 2 (Future)',
   },
   access: {
-    read: () => true,
-    create: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
-    update: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
-    delete: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
+    read: allow(ORDER_ROLES),
+    create: adminOnly,
+    update: adminOnly,
+    delete: adminOnly,
   },
   fields: [
     {
