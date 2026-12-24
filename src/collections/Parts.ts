@@ -1,4 +1,5 @@
-import type { CollectionConfig } from 'payload'
+import { APIError, type CollectionConfig } from 'payload'
+import { adminOnly, allow, allowField, CATALOGUE_ROLES, IMPORT_ROLES, readParts, STAFF_ROLES } from '../lib/access'
 import { normalizePartNumber } from '../lib/normalizer'
 
 export const Parts: CollectionConfig = {
@@ -8,21 +9,11 @@ export const Parts: CollectionConfig = {
     defaultColumns: ['sku', 'part_number', 'title', 'category', 'brand', 'price_pkr', 'stock', 'status', 'fitment_complete'],
   },
   access: {
-    read: () => true,
-    create: ({ req: { user } }) => {
-      if (!user) return false
-      return ['admin', 'data_entry'].includes(user.role)
-    },
-    update: ({ req: { user } }) => {
-      if (!user) return false
-      // Orders cannot edit parts (they can only view)
-      if (user.role === 'orders') return false
-      return ['admin', 'data_entry', 'checker'].includes(user.role)
-    },
-    delete: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
+    read: readParts,
+    create: allow(CATALOGUE_ROLES),
+    // Orders staff can view parts but not edit them.
+    update: allow(IMPORT_ROLES),
+    delete: adminOnly,
   },
   hooks: {
     beforeValidate: [
@@ -40,7 +31,7 @@ export const Parts: CollectionConfig = {
 
           if (status === 'published') {
             if (!photos || photos.length === 0 || !price || price <= 0) {
-              throw new Error('Validation Error: A published part must have at least one photo and a price greater than 0.')
+              throw new APIError('A published part must have at least one photo and a price greater than 0.', 400, null, true)
             }
           }
         }
@@ -172,12 +163,8 @@ export const Parts: CollectionConfig = {
       required: true,
       min: 0,
       access: {
-        update: ({ req: { user } }) => {
-          if (!user) return false
-          // Rule: Orders cannot edit prices
-          if (user.role === 'orders') return false
-          return ['admin', 'data_entry', 'checker'].includes(user.role)
-        },
+        // Rule: Orders cannot edit prices
+        update: allowField(IMPORT_ROLES),
       },
       admin: {
         description: 'Selling price in PKR',
@@ -187,6 +174,11 @@ export const Parts: CollectionConfig = {
       name: 'cost',
       type: 'number',
       min: 0,
+      access: {
+        create: allowField(CATALOGUE_ROLES),
+        read: allowField(CATALOGUE_ROLES),
+        update: allowField(CATALOGUE_ROLES),
+      },
       admin: {
         description: 'Cost price in PKR',
       },
@@ -206,6 +198,9 @@ export const Parts: CollectionConfig = {
       type: 'number',
       defaultValue: 5,
       min: 0,
+      access: {
+        read: allowField(STAFF_ROLES),
+      },
       admin: {
         description: 'Stock level to trigger reorder',
       },

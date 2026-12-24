@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { catalogueAccess } from '../lib/access'
 
 export const VehicleModels: CollectionConfig = {
   slug: 'vehicle_models',
@@ -6,21 +7,7 @@ export const VehicleModels: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['name', 'slug', 'make'],
   },
-  access: {
-    read: () => true,
-    create: ({ req: { user } }) => {
-      if (!user) return false
-      return ['admin', 'data_entry'].includes(user.role)
-    },
-    update: ({ req: { user } }) => {
-      if (!user) return false
-      return ['admin', 'data_entry'].includes(user.role)
-    },
-    delete: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
-  },
+  access: catalogueAccess,
   fields: [
     {
       name: 'name',

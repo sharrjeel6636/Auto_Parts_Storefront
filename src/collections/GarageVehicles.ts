@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { orderAccess } from '../lib/access'
 
 export const GarageVehicles: CollectionConfig = {
   slug: 'garage_vehicles',
@@ -6,18 +7,7 @@ export const GarageVehicles: CollectionConfig = {
     useAsTitle: 'nickname',
     defaultColumns: ['nickname', 'customer', 'vehicle', 'session_id'],
   },
-  access: {
-    read: () => true,
-    create: () => true, // Customers can add their own vehicles
-    update: ({ req: { user } }) => {
-      if (!user) return false
-      return ['admin', 'orders'].includes(user.role)
-    },
-    delete: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
-  },
+  access: orderAccess,
   fields: [
     {
       name: 'customer',

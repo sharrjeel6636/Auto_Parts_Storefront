@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { orderAccess } from '../lib/access'
 
 export const Payments: CollectionConfig = {
   slug: 'payments',
@@ -6,21 +7,7 @@ export const Payments: CollectionConfig = {
     useAsTitle: 'reference',
     defaultColumns: ['order', 'method', 'amount', 'status', 'createdAt'],
   },
-  access: {
-    read: () => true,
-    create: ({ req: { user } }) => {
-      if (!user) return false
-      return ['admin', 'orders'].includes(user.role)
-    },
-    update: ({ req: { user } }) => {
-      if (!user) return false
-      return ['admin', 'orders'].includes(user.role)
-    },
-    delete: ({ req: { user } }) => {
-      if (!user) return false
-      return user.role === 'admin'
-    },
-  },
+  access: orderAccess,
   fields: [
     {
       name: 'order',

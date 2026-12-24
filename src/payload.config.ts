@@ -26,6 +26,7 @@ import { PartRequests } from './collections/PartRequests'
 import { ImportJobs } from './collections/ImportJobs'
 import { Settings } from './collections/Settings'
 import { Media } from './collections/Media'
+import { Users } from './collections/Users'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -35,33 +36,7 @@ export default buildConfig({
     user: 'users',
   },
   collections: [
-    {
-      slug: 'users',
-      auth: true,
-      access: {
-        read: () => true,
-      },
-      fields: [
-        {
-          name: 'name',
-          type: 'text',
-        },
-        {
-          name: 'role',
-          type: 'select',
-          options: [
-            { label: 'Admin', value: 'admin' },
-            { label: 'Data Entry', value: 'data_entry' },
-            { label: 'Checker', value: 'checker' },
-            { label: 'Orders', value: 'orders' },
-            { label: 'Customer', value: 'customer' },
-            { label: 'Wholesale', value: 'wholesale' },
-          ],
-          defaultValue: 'customer',
-          required: true,
-        },
-      ],
-    },
+    Users,
     Media,
     VehicleMakes,
     VehicleModels,
