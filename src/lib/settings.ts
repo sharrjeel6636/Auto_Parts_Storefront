@@ -2,7 +2,7 @@ import { cache } from 'react'
 import { defaultShop, resolveShop, ShopInfo } from './shop'
 
 /**
- * Reads the shop name, tagline and WhatsApp number from the Settings global.
+ * Reads the shop name, tagline, WhatsApp number and city from the Settings global.
  * Server only: client components use useShop() instead.
  */
 export const getShop = cache(async (): Promise<ShopInfo> => {

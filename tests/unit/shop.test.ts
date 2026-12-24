@@ -14,6 +14,7 @@ const defaults = {
   name: 'H.M TRADERS',
   tagline: 'Genuine Auto Parts Pakistan',
   whatsappNumber: '+923001234567',
+  city: '',
 }
 
 beforeEach(() => {
@@ -23,6 +24,7 @@ beforeEach(() => {
   vi.stubEnv('DATABASE_URI', 'postgres://test')
   vi.stubEnv('NEXT_PUBLIC_SHOP_NAME', '')
   vi.stubEnv('NEXT_PUBLIC_WHATSAPP_NUMBER', '')
+  vi.stubEnv('NEXT_PUBLIC_SHOP_CITY', '')
 })
 
 afterEach(() => {
@@ -38,16 +40,17 @@ async function loadShop() {
 describe('Shop info', () => {
   it('uses the Settings global first', async () => {
     vi.stubEnv('NEXT_PUBLIC_SHOP_NAME', 'Env Shop')
-    findGlobal.mockResolvedValue({ storeName: 'CMS Shop', tagline: 'CMS tagline', whatsappNumber: '+921111111111' })
-    expect(await loadShop()).toEqual({ name: 'CMS Shop', tagline: 'CMS tagline', whatsappNumber: '+921111111111' })
+    findGlobal.mockResolvedValue({ storeName: 'CMS Shop', tagline: 'CMS tagline', whatsappNumber: '+921111111111', city: 'CMS City' })
+    expect(await loadShop()).toEqual({ name: 'CMS Shop', tagline: 'CMS tagline', whatsappNumber: '+921111111111', city: 'CMS City' })
     expect(findGlobal).toHaveBeenCalledWith({ slug: 'settings' })
   })
 
   it('fills empty settings from the environment variables', async () => {
     vi.stubEnv('NEXT_PUBLIC_SHOP_NAME', 'Env Shop')
     vi.stubEnv('NEXT_PUBLIC_WHATSAPP_NUMBER', '+922222222222')
+    vi.stubEnv('NEXT_PUBLIC_SHOP_CITY', 'Env City')
     findGlobal.mockResolvedValue({ storeName: ' ', whatsappNumber: null })
-    expect(await loadShop()).toEqual({ name: 'Env Shop', tagline: defaults.tagline, whatsappNumber: '+922222222222' })
+    expect(await loadShop()).toEqual({ name: 'Env Shop', tagline: defaults.tagline, whatsappNumber: '+922222222222', city: 'Env City' })
   })
 
   it('uses the defaults when the settings cannot be read', async () => {

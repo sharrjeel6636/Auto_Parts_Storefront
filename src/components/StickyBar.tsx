@@ -20,16 +20,16 @@ export function StickyBar({
   const shop = useShop()
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 bg-surface-white border-t border-line-default p-4 shadow-lg z-50 max-w-[390px] mx-auto flex items-center justify-between gap-3">
+    <div data-sticky-bar className="fixed bottom-0 left-0 right-0 bg-surface-white border-t border-line-default p-4 md:px-6 shadow-lg z-50 flex items-center justify-between gap-3 lg:hidden">
       {price !== undefined && (
         <div className="flex flex-col">
-          <span className="text-xs text-text-secondary">Price</span>
+          <span className="text-xs md:text-sm text-text-secondary">Price</span>
           <span className="font-barlow font-bold text-xl text-ink-navy">Rs. {price.toLocaleString()}</span>
         </div>
       )}
 
       <div className="flex items-center gap-2 flex-1 justify-end">
-        <WhatsAppButton message={whatsappMessage ?? `Hello ${shop.name}, I want to inquire about this part.`} label="WhatsApp" className="px-3 py-2 text-xs" />
+        <WhatsAppButton message={whatsappMessage ?? `Hello ${shop.name}, I want to inquire about this part.`} label="WhatsApp" className="px-3 py-2 text-xs md:text-sm" />
         {onAddToCart && (
           <button
             onClick={onAddToCart}

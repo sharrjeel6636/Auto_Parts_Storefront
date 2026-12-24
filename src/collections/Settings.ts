@@ -25,6 +25,12 @@ export const Settings: GlobalConfig = {
       required: true,
     },
     {
+      name: 'city',
+      type: 'text',
+      defaultValue: defaultShop.city,
+      label: 'Shop city (shown in the footer)',
+    },
+    {
       name: 'defaultAdvancePercentage',
       type: 'number',
       defaultValue: 15,

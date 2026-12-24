@@ -1,14 +1,18 @@
 import React from 'react'
 import Link from 'next/link'
 import { BottomNav } from '@/components/BottomNav'
-import { FitmentBadge } from '@/components/FitmentBadge'
+import { FilterSidebar } from '@/components/FilterSidebar'
+import { Header } from '@/components/ui/Header'
+import { PageContainer } from '@/components/ui/PageContainer'
+import { PartCard } from '@/components/ui/PartCard'
+import en from '@/i18n/en.json'
 
 export default async function SearchPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string }>
+  searchParams: Promise<{ q?: string; category?: string; minPrice?: string; maxPrice?: string }>
 }) {
-  const { q, category } = await searchParams
+  const { q, category, minPrice, maxPrice } = await searchParams
   const query = q || category || ''
 
   const sampleParts = [
@@ -38,64 +42,50 @@ export default async function SearchPage({
     },
   ]
 
+  const min = Number(minPrice) || 0
+  const max = Number(maxPrice) || Infinity
+  const parts = sampleParts.filter((part) => part.price >= min && part.price <= max)
+
   return (
-    <div className="flex flex-col min-h-screen">
-      <header className="bg-ink-navy text-white p-4 flex items-center justify-between">
-        <h1 className="font-barlow font-bold text-2xl tracking-wide">Parts Search</h1>
-        <Link href="/" className="text-xs text-accent-orange font-bold">Back</Link>
-      </header>
+    <div className="flex flex-col min-h-screen md:min-h-0">
+      <Header tone="navy" title="Parts Search" backHref="/" backLabel="Back" />
 
-      <main className="flex-1 p-4 flex flex-col gap-4 mb-16">
-        <div className="text-xs text-text-secondary">
-          Showing results for: <span className="font-bold text-ink-navy">&quot;{query || 'All Parts'}&quot;</span>
-        </div>
+      <main className="flex-1">
+        <PageContainer className="p-4 md:py-6 lg:grid lg:grid-cols-4 lg:gap-6">
+          <FilterSidebar query={q} category={category} minPrice={minPrice} maxPrice={maxPrice} />
 
-        <div className="flex flex-col gap-3">
-          {sampleParts.map((part) => (
-            <div
-              key={part.id}
-              className="bg-surface-white border border-line-default rounded-card p-4 flex flex-col gap-3 shadow-sm"
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <Link href={`/product/${part.id}`} className="font-barlow font-bold text-lg text-ink-navy hover:text-accent-orange">
-                    {part.name}
-                  </Link>
-                  <p className="text-xs text-text-secondary">Part No: {part.partNumber}</p>
-                </div>
-                <span className="font-barlow font-bold text-lg text-accent-orange">
-                  Rs. {part.price.toLocaleString()}
-                </span>
-              </div>
-
-              {/* Fitment Status Badge */}
-              <FitmentBadge
-                fitResult={{
-                  status: 'confirm_whatsapp',
-                  label: 'Confirm fit on WhatsApp',
-                  colorClass: 'bg-amber-50 text-amber-700 border border-amber-300',
-                }}
-                partName={part.name}
-                partNumber={part.partNumber}
-              />
-
-              <div className="flex items-center gap-2 pt-2 border-t border-line-default">
-                <Link
-                  href={`/product/${part.id}`}
-                  className="flex-1 bg-surface-paper text-ink-navy text-center text-xs font-sans font-medium py-2 rounded-field border border-line-default hover:bg-line-default transition-colors min-h-[44px] flex items-center justify-center"
-                >
-                  View Details
-                </Link>
-                <Link
-                  href={`/checkout?part=${part.id}`}
-                  className="flex-1 bg-accent-orange text-white text-center text-xs font-sans font-medium py-2 rounded-field hover:opacity-95 transition-opacity min-h-[44px] flex items-center justify-center"
-                >
-                  Buy Now
-                </Link>
-              </div>
+          <div className="flex flex-col gap-4 lg:col-span-3">
+            <div className="text-xs md:text-sm text-text-secondary">
+              Showing results for: <span className="font-bold text-ink-navy">&quot;{query || 'All Parts'}&quot;</span>
             </div>
-          ))}
-        </div>
+
+            {parts.length === 0 ? (
+              <p className="text-sm text-text-secondary">
+                {en.noPartsInRange}{' '}
+                <Link href="/search" className="inline-flex min-h-[44px] items-center font-bold text-accent-orange hover:underline">
+                  {en.removeFilters}
+                </Link>
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3">
+                {parts.map((part) => (
+                  <PartCard
+                    key={part.id}
+                    id={part.id}
+                    name={part.name}
+                    partNumber={part.partNumber}
+                    price={part.price}
+                    fitResult={{
+                      status: 'confirm_whatsapp',
+                      label: 'Confirm fit on WhatsApp',
+                      colorClass: 'bg-amber-50 text-amber-700 border border-amber-300',
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </PageContainer>
       </main>
 
       <BottomNav />

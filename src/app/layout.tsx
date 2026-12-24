@@ -2,6 +2,7 @@ import './globals.css'
 import type { Metadata } from 'next'
 import { Barlow_Condensed, DM_Sans } from 'next/font/google'
 import { ShopProvider } from '@/components/ShopProvider'
+import { SiteChrome } from '@/components/SiteChrome'
 import { getShop } from '@/lib/settings'
 
 // Changes to the Settings global show up on the storefront within a minute.
@@ -36,10 +37,10 @@ export default async function RootLayout({
 
   return (
     <html lang="en" className={`${barlow.variable} ${dmSans.variable}`}>
-      <body className="bg-surface-paper text-ink-navy font-sans antialiased min-h-screen flex justify-center">
-        <div className="w-full max-w-[390px] bg-surface-white min-h-screen shadow-2xl relative pb-20 flex flex-col">
-          <ShopProvider shop={shop}>{children}</ShopProvider>
-        </div>
+      <body className="bg-surface-paper text-ink-navy font-sans antialiased min-h-screen">
+        <ShopProvider shop={shop}>
+          <SiteChrome>{children}</SiteChrome>
+        </ShopProvider>
       </body>
     </html>
   )

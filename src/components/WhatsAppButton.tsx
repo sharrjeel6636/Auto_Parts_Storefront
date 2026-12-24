@@ -28,7 +28,7 @@ export function WhatsAppButton({
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className={`inline-flex items-center justify-center gap-2 bg-brand/whatsapp text-white font-sans font-medium px-4 py-2.5 rounded-field shadow-sm hover:opacity-90 transition-opacity min-h-[44px] min-w-[44px] ${className}`}
+      className={`inline-flex items-center justify-center gap-2 bg-brand-whatsapp text-white font-sans font-medium px-4 py-2.5 rounded-field shadow-sm hover:opacity-90 transition-opacity min-h-[44px] min-w-[44px] ${className}`}
       aria-label="Chat on WhatsApp"
     >
       <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
