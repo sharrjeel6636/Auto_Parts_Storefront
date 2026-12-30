@@ -528,3 +528,62 @@ test('a database address added with a prefix is used too', async () => {
   assert.equal((await call('GET', '/api/me')).body.needs_setup, true);
   await server.stop();
 });
+
+test('center side, the “already added” list, and no double made by editing', async () => {
+  const url = await newDatabase();
+  const server = await launch(url);
+  const call = client(() => server.base);
+  await setUp(call);
+  const own = await starterIds(call);
+  const otherBrand = (await call('POST', '/api/lists/brands', { name: 'Other Make' })).body.entry.id;
+  const make = (extra) => item({ part_id: own.backlight, brand_id: own.depo, country_id: own.taiwan, fitments: [{ model_id: own.corolla, year_from: '2015' }], ...extra });
+  const add = (extra) => call('POST', '/api/items', make(extra));
+  const similar = async (more = '', year = 2015) => (await call('GET', `/api/items/similar?part_id=${own.backlight}&car=${own.corolla}:${year}:${year}${more}`)).body.items;
+
+  const left = (await add()).body.item;
+  const right = (await add({ side: 'right' })).body.item;
+  const centre = await add({ side: 'center' });
+  assert.equal(centre.status, 200, JSON.stringify(centre.body));
+  assert.equal((await add({ side: 'center' })).status, 409);
+  for (const word of ['center', 'centre']) assert.equal((await call('GET', `/api/items?q=${word}`)).body.total, 1, word);
+
+  // A field left empty cannot prove that two items are different; a filled one can.
+  for (const blank of [{ brand_id: null, country_id: null }, { position: 'rear' }, { part_number: 'AB-1' }, { colour: 'Red' }]) {
+    assert.equal((await add(blank)).status, 409, JSON.stringify(blank));
+  }
+  const second = await add({ brand_id: otherBrand });
+  assert.equal(second.status, 200, JSON.stringify(second.body));
+
+  let list = await similar('&side=left');
+  assert.equal(list.length, 4);
+  assert.deepEqual(list.filter((i) => i.same).map((i) => i.side), ['left', 'left']); // no brand chosen yet: either could be it
+  list = await similar(`&side=left&brand_id=${own.depo}`);
+  assert.deepEqual(list.filter((i) => i.same).map((i) => i.id), [left.id]);
+  assert.equal(list[0].brand, 'Depo');
+  assert.equal((await similar(`&side=left&brand_id=${own.depo}&except=${left.id}`)).some((i) => i.same), false);
+  assert.equal((await similar('&side=left', 2019)).length, 0); // another year of the car
+  // The form sends 0 for a year that is not filled in (yet).
+  for (const years of ['2015:0', '0:0', '0:2015']) {
+    const r = await call('GET', `/api/items/similar?part_id=${own.backlight}&side=left&car=${own.corolla}:${years}`);
+    assert.equal(r.status, 200, years);
+    assert.equal(r.body.items.length, 4, years);
+  }
+  assert.equal((await client(() => server.base)('GET', `/api/items/similar?part_id=${own.backlight}`)).status, 401);
+
+  // Editing the right one into a second left one asks first, and changes nothing until confirmed.
+  let r = await call('PUT', `/api/items/${right.id}`, make({ side: 'left' }));
+  assert.equal(r.status, 409, JSON.stringify(r.body));
+  assert.equal(r.body.duplicate.id, left.id);
+  assert.equal((await call('GET', `/api/items/${right.id}`)).body.item.side, 'right');
+  assert.equal((await call('PUT', `/api/items/${right.id}`, make({ side: 'left', force: true }))).status, 200);
+  // Saved on purpose: a later price change does not ask again.
+  assert.equal((await call('PUT', `/api/items/${right.id}`, make({ side: 'left', sell_price: '7000' }))).status, 200);
+
+  assert.equal((await call('POST', '/api/users', config.staff)).status, 200);
+  const worker = client(() => server.base);
+  assert.equal((await worker('POST', '/api/login', { username: config.staff.username, password: config.staff.password })).status, 200);
+  const seen = (await worker('GET', `/api/items/similar?part_id=${own.backlight}&car=${own.corolla}:2015:2015`)).body.items;
+  assert.equal(seen.length, 4);
+  assert.equal(seen.some((i) => 'buy_price' in i), false);
+  await server.stop();
+});

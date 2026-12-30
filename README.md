@@ -1,7 +1,7 @@
 # Auto parts admin panel
 
 The shop adds its items here: categories, part names, car companies and models, brands,
-country of origin, left/right, prices, stock and photos. It has a dashboard, search,
+country of origin, left/right/center, prices, stock and photos. It has a dashboard, search,
 staff accounts, an Excel download and a backup file.
 
 It runs on **Vercel** (the app) and **Neon** (the database, PostgreSQL).

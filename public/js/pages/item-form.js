@@ -6,6 +6,9 @@ import { stockForm, moveList } from './stock-parts.js';
 
 const MAX_PHOTOS = 6;
 const emptyCar = () => ({ company_id: null, model_id: null, year_from: '', year_to: '' });
+const OPPOSITE = { left: 'right', right: 'left' }; // a centre or no-side part has no other side
+const SIDE_QUERY = ['part_id', 'side', 'position', 'unit', 'quality', 'brand_id', 'country_id', 'colour', 'part_number'];
+const year = (value) => (Number(value) >= 1950 && Number(value) <= 2100 ? Number(value) : 0);
 
 function stateFrom(item, { copy, flip } = {}) {
   const s = {
@@ -31,7 +34,7 @@ function stateFrom(item, { copy, flip } = {}) {
     shelf: item?.shelf ?? '',
     notes: copy ? '' : item?.notes ?? '',
   };
-  if (flip && s.side) s.side = s.side === 'left' ? 'right' : 'left';
+  if (flip && OPPOSITE[s.side]) s.side = OPPOSITE[s.side];
   return s;
 }
 
@@ -70,8 +73,72 @@ export async function itemForm({ user, arg, params, go, reload }) {
   let saving = false;
   const page = h('div', { class: 'stack' });
   let recheck = () => {}; // updates the list of missing things while the user fixes them
-  const touch = () => { dirty = true; updatePreview(); recheck(); };
+  const touch = () => { dirty = true; updatePreview(); recheck(); lookUp(); };
   let previewBox = h('div');
+
+  // ---------- "already added": shown while the form is being filled ----------
+  const sameBox = h('div', { class: 'same-box', role: 'status', hidden: true });
+  let asked = null; // the last question sent, so typing a price does not ask again
+  let askTurn = 0;
+  let askTimer = 0;
+
+  function sameQuery() {
+    const cars = state.universal ? [] : state.cars.filter((c) => c.model_id);
+    if (!state.part_id || (!state.universal && !cars.length)) return '';
+    const query = new URLSearchParams(SIDE_QUERY.map((key) => [key, state[key] ?? '']));
+    if (state.universal) query.set('universal', '1');
+    for (const c of cars) query.append('car', `${c.model_id}:${year(c.year_from)}:${year(c.year_to)}`);
+    if (id) query.set('except', id);
+    return query.toString();
+  }
+
+  function lookUp() {
+    const query = sameQuery();
+    if (query === asked) return;
+    asked = query;
+    const mine = ++askTurn;
+    clearTimeout(askTimer);
+    if (!query) { drawSame([]); return; }
+    askTimer = setTimeout(async () => {
+      let found = [];
+      try {
+        found = (await api('GET', `/api/items/similar?${query}`)).items;
+      } catch {
+        asked = null; // only a hint: saving still checks, and the next change asks again
+      }
+      if (mine === askTurn) drawSame(found);
+    }, 250);
+  }
+
+  function drawSame(found) {
+    sameBox.hidden = !found.length;
+    if (!found.length) { sameBox.replaceChildren(); return; }
+    const name = title({ part: byId('partNames', state.part_id)?.name, side: state.side, position: state.position });
+    const samePlace = found.some((i) => i.side === state.side && (!i.position || !state.position || i.position === state.position));
+    let tone = 'good';
+    let message = `${name} is not added yet. You can add it.`;
+    if (found.some((i) => i.same)) {
+      tone = 'bad';
+      message = id ? `Another item with the same details is already added. Check that this is not a double.`
+        : `${name} is already added. Do not add it again: open it and change its stock.`;
+    } else if (samePlace) {
+      tone = 'warn';
+      message = `${name} is already added with another brand or quality. Save only if this one is really different.`;
+    } else if (!state.side && found.some((i) => i.side)) {
+      tone = 'warn';
+      message = 'Choose the side. Look at the list below so you do not add the same side twice.';
+    }
+    const row = (i) => h('li', { class: i.same ? 'hit' : '' },
+      h('div', { class: 'grow' },
+        h('strong', null, title(i)),
+        h('div', { class: 'small muted' }, [`${number(i.qty)} in stock`, carText(i, 2), i.brand, i.country, i.quality !== 'replacement' && i.quality, i.sku].filter(Boolean).join(' · '))),
+      h('button', { type: 'button', class: 'btn quiet small', onclick: () => go(`item/${i.id}`) }, 'Open'));
+    sameBox.className = `same-box ${tone}`;
+    sameBox.replaceChildren(
+      h('strong', null, message),
+      h('p', { class: 'small' }, state.universal ? 'Already in your list as a universal part:' : 'Already in your list for this car:'),
+      h('ul', null, found.map(row)));
+  }
 
   // ---------- preview ----------
   function updatePreview() {
@@ -93,6 +160,7 @@ export async function itemForm({ user, arg, params, go, reload }) {
   }
 
   const wide = (el) => { el.classList.add('wide'); return el; };
+  const fourAcross = (el) => { el.classList.add('four'); return el; };
 
   // ---------- the form ----------
   function build() {
@@ -234,7 +302,7 @@ export async function itemForm({ user, arg, params, go, reload }) {
       if (!error.hidden && error.dataset.form) showProblems(error, problems({ category, part, carCombos }));
     };
     const sideButton = buttonEls.find((b) => b.dataset.mode === 'side');
-    const showSideButton = () => { if (sideButton) sideButton.hidden = !state.side; };
+    const showSideButton = () => { if (sideButton) sideButton.hidden = !OPPOSITE[state.side]; };
     showSideButton();
 
     const step = (n, text) => h('div', { class: 'step' }, h('i', null, n), h('h2', null, text));
@@ -244,8 +312,9 @@ export async function itemForm({ user, arg, params, go, reload }) {
         h('p', { class: 'hint' }, 'Leave the years empty if the part fits every year of that model.')),
       h('section', { class: 'card' }, step(2, 'Which part?'),
         h('div', { class: 'row' }, wide(category.root), wide(part.root)),
+        sameBox,
         h('div', { class: 'row' },
-          wide(seg('Side', [['left', 'Left'], ['right', 'Right'], ['', 'No side']], state.side, (v) => { state.side = v; showSideButton(); touch(); }, 'As seen from the driver’s seat')),
+          wide(fourAcross(seg('Side', [['left', 'Left'], ['right', 'Right'], ['center', 'Center'], ['', 'No side']], state.side, (v) => { state.side = v; showSideButton(); touch(); }, 'As seen from the driver’s seat'))),
           wide(seg('Position', [['front', 'Front'], ['rear', 'Rear'], ['', 'None']], state.position, choose('position'), 'For bumpers, shocks, lights'))),
         seg('Sold as', [['piece', 'Piece'], ['pair', 'Pair'], ['set', 'Set']], state.unit, choose('unit'))),
       h('section', { class: 'card' }, step(3, 'Brand and quality'),
@@ -275,15 +344,17 @@ export async function itemForm({ user, arg, params, go, reload }) {
     if (!id) {
       side.append(h('section', { class: 'card small' }, h('h2', null, 'Easy tips'),
         h('p', null, 'Not in a list? Type the name and press “Add”, or use “+ Add new”.'),
-        h('p', null, 'Left and right are two separate items.'),
+        h('p', null, 'Left, right and center are separate items.'),
         h('p', null, '“Save and add next” keeps the car, category and brand.')));
     }
     updatePreview();
+    asked = null; // after “Save and add next” the list has one more item
+    lookUp();
 
     const actions = !id ? null : h('div', { class: 'actions' },
       h('button', { type: 'button', class: 'btn outline only-small', onclick: () => stock.scrollIntoView({ behavior: 'smooth' }) }, 'Change stock'),
       h('button', { type: 'button', class: 'btn quiet', onclick: () => go(`add?copy=${id}`) }, 'Copy this item'),
-      existing.side ? h('button', { type: 'button', class: 'btn quiet', onclick: () => go(`add?copy=${id}&flip=1`) }, 'Copy for the other side') : null,
+      OPPOSITE[existing.side] ? h('button', { type: 'button', class: 'btn quiet', onclick: () => go(`add?copy=${id}&flip=1`) }, 'Copy for the other side') : null,
       user.role === 'owner' ? h('button', { type: 'button', class: 'btn danger', onclick: toggleHidden }, existing.hidden ? 'Show in list again' : 'Hide item') : null);
 
     const head = h('div', { class: 'head' },
@@ -356,19 +427,21 @@ export async function itemForm({ user, arg, params, go, reload }) {
     };
   }
 
-  async function createItem(data) {
+  /** Saves a new or edited item. If it would make a double, asks first. */
+  async function saveItem(data) {
+    const send = async (body) => (await api(id ? 'PUT' : 'POST', id ? `/api/items/${id}` : '/api/items', body)).item;
     try {
-      return (await api('POST', '/api/items', data)).item;
+      return await send(data);
     } catch (err) {
       const same = err.data?.duplicate;
       if (err.status !== 409 || !same) throw err;
       const answer = await ask({
         heading: 'This item is already in your list',
         message: `${same.sku}: ${title(same)}, ${number(same.qty)} in stock, ${money(same.sell_price)}.`,
-        buttons: [{ label: 'Open that item', value: 'open' }, { label: 'Save as a new item', value: 'force', kind: 'outline' }, { label: 'Go back', value: null, kind: 'quiet' }],
+        buttons: [{ label: 'Open that item', value: 'open' }, { label: id ? 'Save anyway' : 'Save as a new item', value: 'force', kind: 'outline' }, { label: 'Go back', value: null, kind: 'quiet' }],
       });
       if (answer === 'open') { dirty = false; go(`item/${same.id}`); return null; }
-      if (answer === 'force') return (await api('POST', '/api/items', { ...data, force: true })).item;
+      if (answer === 'force') return send({ ...data, force: true });
       return null;
     }
   }
@@ -395,7 +468,7 @@ export async function itemForm({ user, arg, params, go, reload }) {
     saving = true;
     buttonEls.forEach((b) => { b.disabled = true; });
     try {
-      const item = id ? (await api('PUT', `/api/items/${id}`, payload())).item : await createItem(payload());
+      const item = await saveItem(payload());
       if (!item) return;
       await savePhotos(item.id);
       dirty = false;
