@@ -151,4 +151,9 @@ window.addEventListener('hashchange', async () => {
 window.addEventListener('beforeunload', (e) => { if (current?.dirty?.()) e.preventDefault(); });
 window.addEventListener('logged-out', () => { if (me?.user) { me = null; current = null; start(); } });
 
-start().catch((err) => app.replaceChildren(h('p', { class: 'boot error-box' }, err.message)));
+// On the shop's own domain (yourshop.com) the first page is the customer website.
+// The panel stays at admin.yourshop.com and at the vercel.app address.
+const { hostname } = location;
+const forCustomers = hostname.includes('.') && !hostname.startsWith('admin.') && !hostname.endsWith('.vercel.app') && !/^[\d.]+$/.test(hostname);
+if (forCustomers) location.replace('/shop');
+else start().catch((err) => app.replaceChildren(h('p', { class: 'boot error-box' }, err.message)));

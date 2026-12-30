@@ -27,6 +27,8 @@ The free Hobby plan on Vercel is only for non-commercial use, so a real shop nee
 
 It is part of this app, at `/shop`, and reads the same database. It stays closed until the owner ticks "Website is open for everyone" in Settings and enters a WhatsApp number. Orders arrive under "Orders and bills". The screens are in `public/shop/`, and `lib/shop.js` decides what a visitor may see: never add buying price, wholesale price, shelf or notes there.
 
+On your own domain `yourshop.com` opens the customer website by itself. The panel is at `admin.yourshop.com` (add both domains in Vercel) and at the `vercel.app` address.
+
 ## Showing the data on a public website
 
 A website can read the same database. Use the view `shop_items`. It leaves out the buying price, wholesale price, shelf and notes, and it skips hidden items.
