@@ -110,7 +110,7 @@ async function start() {
   }
   current = null;
   const done = async () => { history.replaceState(null, '', '#/dashboard'); await start(); };
-  app.replaceChildren(me.needs_setup ? setupPage({ needsCode: me.needs_code, done }) : loginPage({ shop: me.shop_name, done }));
+  app.replaceChildren(me.needs_setup ? setupPage({ needsCode: me.needs_code, codeReady: me.code_ready, done }) : loginPage({ shop: me.shop_name, done }));
   app.querySelector('input')?.focus();
 }
 

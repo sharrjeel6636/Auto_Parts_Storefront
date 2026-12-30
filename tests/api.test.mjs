@@ -418,6 +418,7 @@ test('online, creating the owner needs the secret SETUP_CODE', async () => {
   let server = await launch(url, { VERCEL: '1' });
   let call = client(() => server.base);
   assert.equal((await call('GET', '/api/me')).body.needs_code, true);
+  assert.equal((await call('GET', '/api/me')).body.code_ready, false);
   let r = await call('POST', '/api/setup', { ...config.owner, code: '123456' });
   assert.equal(r.status, 403);
   assert.match(r.body.error, /SETUP_CODE/); // the printed code does not count online
@@ -443,6 +444,7 @@ test('online, creating the owner needs the secret SETUP_CODE', async () => {
   assert.equal((await call('POST', '/api/setup', { ...config.owner, code: 'prj_TestProjectId123' }, from('203.0.113.7'))).status, 403);
   await server.stop();
   server = await launch(other, { VERCEL: '1', VERCEL_PROJECT_ID: 'prj_TestProjectId123' });
+  assert.equal((await call('GET', '/api/me')).body.code_ready, true);
   assert.equal((await call('POST', '/api/setup', { ...config.owner, code: 'prj_wrong' }, from('203.0.113.8'))).status, 403);
   assert.equal((await call('POST', '/api/setup', { ...config.owner, code: ' prj_TestProjectId123 ' }, from('203.0.113.8'))).status, 200);
   await server.stop();
