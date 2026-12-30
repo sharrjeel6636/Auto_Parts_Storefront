@@ -1,0 +1,8 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.vercel
+*.log
+auto-parts-backup-*.json
+auto-parts-items-*.csv

@@ -1,0 +1,20 @@
+{
+  "name": "autoparts-admin",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Admin panel for an auto parts shop, for Vercel and Neon (PostgreSQL).",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "start": "node local.js",
+    "test": "node --test tests/api.test.mjs",
+    "reset-password": "node scripts/reset-password.js",
+    "restore": "node scripts/restore.js"
+  },
+  "dependencies": {
+    "@vercel/functions": "^4.0.9",
+    "aws4fetch": "^1.0.20",
+    "pg": "^8.23.1"
+  }
+}
