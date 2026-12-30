@@ -114,6 +114,7 @@ export async function itemsPage({ user, params }) {
       h('div', { class: 'head' }, h('div', null, h('h1', null, 'All items'), count),
         h('div', { class: 'actions' },
           user.role === 'owner' ? h('a', { class: 'btn outline', href: '/api/export/items.csv' }, 'Download for Excel') : null,
+          h('a', { class: 'btn outline', href: '#/import' }, 'Add from Excel'),
           h('a', { class: 'btn', href: '#/add' }, '+ Add item'))),
       bar, results),
   };

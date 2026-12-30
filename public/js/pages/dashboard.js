@@ -17,9 +17,11 @@ export async function dashboard({ user }) {
   return {
     el: h('div', { class: 'stack' },
       h('div', { class: 'head' }, h('div', null, h('h1', null, 'Dashboard'), h('p', { class: 'muted' }, `Welcome, ${user.name}`)),
-        h('a', { class: 'btn', href: '#/add' }, '+ Add item')),
+        h('div', { class: 'actions' }, h('a', { class: 'btn outline', href: '#/bill' }, '+ New bill'), h('a', { class: 'btn', href: '#/add' }, '+ Add item'))),
+      d.waiting ? h('a', { class: 'notice', href: '#/orders?status=new' }, h('strong', null, `${number(d.waiting)} new website order${d.waiting === 1 ? '' : 's'}`), '. Call the customer and confirm.') : null,
       h('div', { class: 'tiles' },
-        tile('Sold today', number(d.sold_today), `pieces · yesterday ${number(d.sold_yesterday)}`, '#/stock'),
+        tile('Sold today', number(d.sold_today), `pieces · yesterday ${number(d.sold_yesterday)}`, '#/reports'),
+        d.forecast.ready ? tile('Tomorrow, estimate', money(d.forecast.money), `About ${number(d.forecast.pieces)} pieces`, '#/reports') : null,
         tile('Items in your list', number(d.items), `${number(d.added_today)} added today`, '#/items'),
         tile('Pieces in stock', number(d.pieces), `${number(d.out)} item${d.out === 1 ? '' : 's'} out of stock`, '#/items?stock=out'),
         tile('Stock value', money(d.value), 'At selling price'),

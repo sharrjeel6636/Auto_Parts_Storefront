@@ -23,6 +23,10 @@ Add it in Vercel under Settings, Domains, then copy the DNS record to wherever t
 
 The free Hobby plan on Vercel is only for non-commercial use, so a real shop needs the Pro plan ([pricing](https://vercel.com/pricing)) or some other host that can run `npm start`. Neon has a free plan to begin with.
 
+## The customer website
+
+It is part of this app, at `/shop`, and reads the same database. It stays closed until the owner ticks "Website is open for everyone" in Settings and enters a WhatsApp number. Orders arrive under "Orders and bills". The screens are in `public/shop/`, and `lib/shop.js` decides what a visitor may see: never add buying price, wholesale price, shelf or notes there.
+
 ## Showing the data on a public website
 
 A website can read the same database. Use the view `shop_items`. It leaves out the buying price, wholesale price, shelf and notes, and it skips hidden items.

@@ -118,6 +118,10 @@ const ICONS = {
   add: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM12 8v8M8 12h8',
   items: 'M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1',
   stock: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
+  missing: 'M4 6h9M4 12h6M4 18h6M15 15l5 5M20 15l-5 5',
+  orders: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  reports: 'M4 20h16M7 16v-5M12 16V6M17 16v-8',
+  shop: 'M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-6h4v6',
   lists: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
   settings: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
 };

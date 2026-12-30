@@ -154,6 +154,43 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .list-body { max-height: 360px; overflow-y: auto; }
 .lists-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 18px; align-items: start; }
 
+/* ---------- orders, bills and reports ---------- */
+.badge.info { background: var(--soft); color: var(--blue); }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.nav .count { margin-left: auto; background: var(--gold); color: #1B2430; border-radius: 10px; padding: 0 8px; font-size: 14px; font-weight: 700; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tab { min-height: 40px; padding: 0 14px; border: 1px solid var(--field); border-radius: 6px; background: #fff; color: var(--ink); font: inherit; cursor: pointer; }
+.tab[aria-pressed=true] { background: var(--soft); border-color: var(--blue); color: var(--blue); font-weight: 700; }
+input[type=date], input[type=tel] { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--field); border-radius: 6px; background: #fff; color: var(--ink); font: inherit; }
+progress { width: 100%; height: 14px; accent-color: var(--blue); }
+.meter { height: 6px; margin-top: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--blue); }
+.bill-head { display: flex; justify-content: space-between; gap: 16px; border-bottom: 2px solid var(--navy); padding-bottom: 12px; }
+.bill-head .end { text-align: right; white-space: nowrap; }
+.sums { align-self: flex-end; width: min(300px, 100%); }
+.sums div { display: flex; justify-content: space-between; padding: 4px 10px; }
+.sums .total { border-top: 2px solid var(--navy); font-size: 20px; font-weight: 700; margin-top: 4px; padding-top: 8px; }
+.bill-line, .account { flex-wrap: wrap; }
+.bill-line .grow { flex: 1 1 220px; }
+.account .grow { flex: 1 1 200px; }
+.bill-line label { display: flex; align-items: center; gap: 6px; }
+.bill-line label input { width: 96px; }
+.bars { display: flex; align-items: flex-end; gap: 2px; height: 180px; border-bottom: 1px solid var(--field); }
+.bar { flex: 1 1 0; max-width: 60px; height: 100%; display: flex; align-items: flex-end; cursor: pointer; }
+.bar i { display: block; width: 100%; background: var(--blue); border-radius: 4px 4px 0 0; }
+.bar:hover i { background: var(--navy); }
+.bars-foot { display: flex; justify-content: space-between; }
+.only-print { display: none; }
+@media print {
+  body { background: #fff; }
+  .side, .head, .no-print, .notice, #toasts { display: none !important; }
+  .shell { display: block; }
+  main { padding: 0; }
+  .bill { border: 0; padding: 0; }
+  .bill a { color: inherit; text-decoration: none; }
+  .only-print { display: block; }
+}
+
 /* ---------- login and first setup ---------- */
 .gate { min-height: 100vh; background: var(--navy); display: grid; place-items: center; padding: 20px; }
 .gate form { width: 100%; max-width: 420px; background: #fff; border-radius: 8px; padding: 28px; display: flex; flex-direction: column; gap: 14px; }

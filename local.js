@@ -42,7 +42,7 @@ const files = publicFiles();
 const server = http.createServer((req, res) => {
   const { pathname } = new URL(req.url, 'http://local');
   if (pathname.startsWith('/api/') || pathname.startsWith('/photos/')) { app(req, res); return; }
-  const file = (req.method === 'GET' || req.method === 'HEAD') && files.get(pathname === '/' ? '/index.html' : pathname);
+  const file = (req.method === 'GET' || req.method === 'HEAD') && files.get({ '/': '/index.html', '/shop': '/shop/index.html', '/shop/': '/shop/index.html' }[pathname] || pathname);
   res.writeHead(file ? 200 : 404, {
     ...SECURITY_HEADERS,
     'Content-Type': (file && TYPES[path.extname(file)]) || 'text/plain; charset=utf-8',

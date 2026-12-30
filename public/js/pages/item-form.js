@@ -67,6 +67,15 @@ export async function itemForm({ user, arg, params, go, reload }) {
   }
 
   let state = stateFrom(source, { copy: !id && !!copyId, flip });
+  if (!source) {
+    // From “Missing parts”: the car, the part and the side are already known.
+    const model = byId('models', Number(params.get('model')));
+    const part = byId('partNames', Number(params.get('part')));
+    const from = year(params.get('year')) || '';
+    if (model) state.cars = [{ company_id: model.company_id, model_id: model.id, year_from: from, year_to: from }];
+    if (part) Object.assign(state, { part_id: part.id, category_id: part.category_id });
+    if (['left', 'right', 'center'].includes(params.get('side'))) state.side = params.get('side');
+  }
   let newPhotos = []; // [{ blob, url }]
   let removed = new Set();
   let dirty = false;

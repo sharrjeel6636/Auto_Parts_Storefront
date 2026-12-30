@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const database = require('../lib/db');
 const { fileStorage } = require('../lib/photos');
 const { TABLES } = require('../lib/export');
+const { refreshSearch } = require('../lib/search');
 
 async function main() {
   const file = process.argv[2];
@@ -34,14 +35,18 @@ async function main() {
         if (table === 'users') rows = rows.map((row) => ({ ...row, pass_hash: 'reset-needed' }));
         // Only photos kept in file storage still exist. Photos kept in the database are not in the file.
         if (table === 'photos') rows = fileStorage() ? rows.filter((row) => row.in_storage) : [];
+        const known = new Set((await tx.all('SELECT column_name AS c FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = ?', table)).map((x) => x.c));
+        const columns = Object.keys(rows[0] || {}).filter((c) => known.has(c)).join(', ');
         for (let i = 0; i < rows.length; i += 500) {
-          await tx.run(`INSERT INTO ${table} SELECT * FROM json_populate_recordset(NULL::${table}, ?::json)`,
+          // Only the columns in the file: a backup made by an older version has fewer.
+          await tx.run(`INSERT INTO ${table} (${columns}) SELECT ${columns} FROM json_populate_recordset(NULL::${table}, ?::json)`,
             JSON.stringify(rows.slice(i, i + 500)));
         }
         if (!['settings', 'fitments'].includes(table)) {
           await tx.run(`SELECT setval(pg_get_serial_sequence('${table}', 'id'), COALESCE(MAX(id), 0) + 1, false) FROM ${table}`);
         }
       }
+      await refreshSearch(tx, 'SELECT id FROM items');
     });
     const { n } = await db.get('SELECT COUNT(*) AS n FROM items');
     console.log(`\n  Restored ${n} items. Now run: npm run reset-password\n`);

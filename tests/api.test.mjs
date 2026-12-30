@@ -587,3 +587,185 @@ test('center side, the “already added” list, and no double made by editing',
   assert.equal(seen.some((i) => 'buy_price' in i), false);
   await server.stop();
 });
+
+async function freshShop() {
+  const url = await newDatabase();
+  const server = await launch(url);
+  const call = client(() => server.base);
+  await setUp(call);
+  const own = await starterIds(call);
+  const make = (extra) => item({ part_id: own.backlight, brand_id: own.depo, country_id: own.taiwan, fitments: [{ model_id: own.corolla, year_from: '2015' }], ...extra });
+  return { url, server, call, own, make, visitor: client(() => server.base) };
+}
+const siteSettings = { open: true, cod: true, whatsapp: '0300 1234567', phone: '', address: 'Main Road', hours: '', delivery: '250' };
+const customer = { name: 'Test Customer', phone: '0321-7654321', city: 'Lahore', address: 'House 1' };
+const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
+
+test('website: closed until opened, and shows nothing private', async () => {
+  const { server, call, own, make, visitor } = await freshShop();
+  const made = (await call('POST', '/api/items', make({ notes: 'secretnote', shelf: 'Z-99', wholesale_price: '5500', qty: '3' }))).body.item;
+  const photo = (await call('POST', `/api/items/${made.id}/photos`, jpeg)).body.file;
+  for (const url of ['/api/shop', '/api/shop/items', `/api/shop/items/${made.id}`, '/api/shop/cart?ids=1']) assert.equal((await visitor('GET', url)).status, 403, url);
+  assert.equal((await visitor('POST', '/api/shop/orders', { ...customer, lines: [{ item_id: made.id, qty: 1 }] })).status, 403);
+  assert.equal((await visitor('GET', `/photos/${photo}`)).status, 401);
+  assert.equal((await call('GET', '/api/shop')).status, 200); // the shop itself can look
+  assert.equal((await call('PUT', '/api/settings/shop', { ...siteSettings, whatsapp: '' })).status, 400);
+  const saved = await call('PUT', '/api/settings/shop', siteSettings);
+  assert.deepEqual([saved.status, saved.body.whatsapp, saved.body.delivery], [200, '923001234567', 250]);
+
+  assert.equal((await visitor('GET', `/photos/${photo}`)).status, 200);
+  const menu = (await visitor('GET', '/api/shop')).body;
+  assert.deepEqual([menu.categories.length, menu.models[0].name, menu.models[0].year_from], [1, 'Corolla', 2015]);
+  const list = (await visitor('GET', `/api/shop/items?model=${own.corolla}&year=2015&side=left&q=back+light`)).body;
+  assert.equal(list.total, 1);
+  assert.equal((await visitor('GET', `/api/shop/items?model=${own.corolla}&year=2019`)).body.total, 0);
+  const one = (await visitor('GET', `/api/shop/items/${made.id}`)).body.item;
+  assert.deepEqual([one.price, one.left, one.photos], [6500, 3, [photo]]);
+  for (const text of [JSON.stringify(list), JSON.stringify(one), JSON.stringify(menu)]) assert.doesNotMatch(text, /secretnote|Z-99|5500|5000|buy_price|search_text|"qty"/);
+  for (const q of ['secretnote', 'Z-99']) {
+    assert.equal((await visitor('GET', `/api/shop/items?q=${q}`)).body.total, 0, `a visitor must not find ${q}`);
+    assert.equal((await call('GET', `/api/items?q=${q}`)).body.total, 1);
+  }
+  await call('POST', `/api/items/${made.id}/hidden`, { hidden: true });
+  assert.equal((await visitor('GET', `/api/shop/items/${made.id}`)).status, 404);
+  assert.equal((await visitor('GET', `/photos/${photo}`)).status, 401);
+  await server.stop();
+});
+
+test('orders: the price is ours, stock moves on confirm and comes back on cancel', async () => {
+  const { server, call, make, visitor } = await freshShop();
+  const left = (await call('POST', '/api/items', make({ qty: '3' }))).body.item;
+  await call('PUT', '/api/settings/shop', siteSettings);
+  const order = (lines, extra) => visitor('POST', '/api/shop/orders', { ...customer, lines, ...extra });
+  const qty = async () => (await call('GET', `/api/items/${left.id}`)).body.item.qty;
+  assert.equal((await order([{ item_id: left.id, qty: 1 }], { phone: '123' })).status, 400);
+  assert.equal((await order([{ item_id: left.id, qty: 4 }])).status, 409);
+  assert.equal((await order([{ item_id: left.id, qty: 1 }], { expected: 1 })).status, 409);
+  assert.equal((await order([])).status, 400);
+  let r = await order([{ item_id: left.id, qty: 2, price: 1 }], { expected: 13000 });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.total, 13250);
+  const seen = (await visitor('GET', `/api/shop/orders/${r.body.token}`)).body.order;
+  assert.equal(seen.status, 'new');
+  assert.doesNotMatch(JSON.stringify(seen), /House 1|7654321|Test Customer/);
+  assert.equal((await visitor('GET', '/api/orders')).status, 401);
+  assert.equal((await order([{ item_id: left.id, qty: 2 }])).status, 200);
+  assert.equal(await qty(), 3);
+
+  const [second, first] = (await call('GET', '/api/orders?q=0321')).body.orders;
+  assert.equal(first.phone, '923217654321');
+  const move = (o, status) => call('POST', `/api/orders/${o.id}/status`, { status });
+  const both = await Promise.all([move(first, 'confirmed'), move(second, 'confirmed'), move(first, 'confirmed')]);
+  assert.deepEqual(both.map((x) => x.status).sort(), [200, 409, 409]); // 3 in stock: only one order of 2 fits, and only once
+  assert.equal(await qty(), 1);
+  const done = both[0].status === 200 || both[2].status === 200 ? first : second;
+  assert.equal((await move(done, 'new')).status, 409);
+  assert.equal((await move(done, 'sent')).status, 200);
+  let report = (await call('GET', `/api/reports?from=${today}&to=${today}`)).body;
+  assert.deepEqual([report.pieces, report.money, report.profit, report.bills.website], [2, 13000, 3000, 1]);
+  assert.equal((await move(done, 'cancelled')).status, 200);
+  assert.equal((await move(done, 'cancelled')).status, 409);
+  assert.equal(await qty(), 3);
+  report = (await call('GET', `/api/reports?from=${today}&to=${today}`)).body;
+  assert.deepEqual([report.pieces, report.money, report.profit], [0, 0, 0]);
+  const tries = await Promise.all(Array.from({ length: 8 }, () => order([{ item_id: left.id, qty: 1 }])));
+  assert.ok(tries.some((x) => x.status === 429));
+  await server.stop();
+});
+
+test('bills: stock, discount, reports and profit; staff never see profit', async () => {
+  const { server, call, make } = await freshShop();
+  const left = (await call('POST', '/api/items', make({ qty: '5' }))).body.item;
+  const right = (await call('POST', '/api/items', make({ side: 'right', qty: '1', buy_price: '' }))).body.item;
+  const bill = (body) => call('POST', '/api/orders', body);
+  assert.equal((await bill({ lines: [{ item_id: left.id, qty: 1 }, { item_id: right.id, qty: 2 }] })).status, 409);
+  assert.equal((await call('GET', `/api/items/${left.id}`)).body.item.qty, 5); // all or nothing
+  assert.equal((await bill({ lines: [{ item_id: left.id, qty: 1 }], discount: 9999 })).status, 400);
+  const r = await bill({ lines: [{ item_id: left.id, qty: 1, price: 6000 }, { item_id: left.id, qty: 1, price: 6000 }, { item_id: right.id, qty: 1 }], discount: 500 });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual([r.body.order.total, r.body.order.lines.length, r.body.order.status], [18000, 2, 'delivered']);
+  // Changing the item later does not change the bill or the report.
+  await call('PUT', `/api/items/${left.id}`, make({ sell_price: '9000' }));
+  await call('POST', `/api/items/${left.id}/stock`, { reason: 'sale', quantity: 1 });
+  const report = (await call('GET', `/api/reports?from=${today}&to=${today}`)).body;
+  assert.deepEqual([report.pieces, report.money, report.profit, report.profit_pieces], [4, 27000, 1000 * 2 + 4000 - 500, 3]);
+  assert.equal(report.parts[0].id, left.id);
+  assert.equal(report.forecast.ready, false);
+  await call('POST', '/api/users', config.staff);
+  const worker = client(() => server.base);
+  await worker('POST', '/api/login', { username: config.staff.username, password: config.staff.password });
+  const theirs = await worker('GET', `/api/reports?from=${today}&to=${today}`);
+  assert.equal(theirs.status, 200);
+  assert.doesNotMatch(JSON.stringify(theirs.body), /profit|cost/);
+  assert.equal('cost' in (await worker('GET', '/api/moves')).body.moves[0], false);
+  assert.equal((await worker('GET', '/api/settings/shop')).status, 403);
+  await server.stop();
+});
+
+test('estimate for tomorrow after a week of sales', async () => {
+  const { url, server, call, make } = await freshShop();
+  const { id } = (await call('POST', '/api/items', make({ qty: '50' }))).body.item;
+  await query(url, `INSERT INTO stock_moves (item_id, change, qty_after, reason, created_at, price) SELECT ${id}, -2, 1, 'sale', ${Date.now()} - d * 86400000::bigint, 1000 FROM generate_series(1, 10) d`);
+  const { forecast } = (await call('GET', '/api/dashboard?since=0')).body;
+  assert.deepEqual([forecast.ready, forecast.pieces, forecast.money], [true, 2, 2000]);
+  await server.stop();
+});
+
+test('missing parts for a car', async () => {
+  const { server, call, own, make } = await freshShop();
+  await call('POST', '/api/items', make());
+  const all = (await call('GET', '/api/missing')).body;
+  assert.equal(all.cars.find((c) => c.id === own.corolla).added, 1);
+  const get = async (year = '') => (await call('GET', `/api/missing?model=${own.corolla}&year=${year}`)).body.parts;
+  assert.equal((await get()).length, all.total);
+  assert.equal((await get()).find((p) => p.id === own.backlight).lacks, 'right');
+  assert.equal((await get()).find((p) => p.name === 'Radiator').sides.length, 0);
+  assert.equal((await get('2019')).find((p) => p.id === own.backlight).sides.length, 0);
+  await server.stop();
+});
+
+test('list from Excel: trial saves nothing, then rows are added and doubles skipped', async () => {
+  const { server, call } = await freshShop();
+  const rows = [
+    { category: 'Body', part: 'Backlight', cars: 'Toyota Corolla 2014-2017', side: 'LH', brand: 'Depo', country: 'Taiwan', sell_price: 'Rs. 6,500/-', buy_price: '5000', qty: '4' },
+    { category: 'Body', part: 'Backlight', cars: 'Toyota Corolla 2014-2017', side: 'left', brand: 'Depo', country: 'Taiwan', sell_price: '6500', qty: '4' },
+    { category: 'Cooling', part: 'Fan motor', cars: 'Changan Alsvin; Honda City 2021', sell_price: '9000.00', qty: '' },
+    { category: 'Wiper', part: 'Wiper blade', cars: 'All cars', unit: 'pair', sell_price: '800', qty: '10' },
+    { category: 'Body', part: 'Bumper', cars: 'Toyota Corolla', side: 'upside', sell_price: '1' },
+    { category: 'NeverSaved', part: 'X', cars: 'Toyota Corolla', sell_price: '' },
+  ];
+  let r = await call('POST', '/api/import', { rows, trial: true });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(r.body.results.map((x) => x.status), ['added', 'added', 'added', 'added', 'error', 'error']);
+  assert.deepEqual(r.body.names.map((n) => n.name).sort(), ['Alsvin', 'Changan', 'Cooling', 'Fan motor']);
+  assert.equal((await call('GET', '/api/items')).body.total, 0);
+  assert.equal((await call('GET', '/api/lists')).body.categories.some((c) => c.name === 'Cooling'), false);
+  r = await call('POST', '/api/import', { rows });
+  assert.deepEqual(r.body.results.map((x) => x.status), ['added', 'double', 'added', 'added', 'error', 'error']);
+  const { items } = (await call('GET', '/api/items')).body;
+  assert.equal(items.length, 3);
+  const light = items.find((i) => i.part === 'Backlight');
+  assert.deepEqual([light.sku, light.sell_price, light.buy_price, light.qty, light.fitments[0].year_to], ['P-000001', 6500, 5000, 4, 2017]);
+  assert.equal(items.find((i) => i.part === 'Fan motor').fitments.length, 2);
+  assert.equal((await call('GET', '/api/lists')).body.categories.some((c) => c.name === 'NeverSaved'), false);
+  assert.equal((await call('POST', '/api/import', { rows: Array(51).fill(rows[0]) })).status, 400);
+  await server.stop();
+});
+
+test('second owner: full rights, but cannot lock out the first', async () => {
+  const { server, call } = await freshShop();
+  assert.equal((await call('POST', '/api/users', { ...config.staff, role: 'boss' })).status, 400);
+  await call('POST', '/api/users', config.staff);
+  const users = (await call('GET', '/api/users')).body.users;
+  const [first, other] = users;
+  const worker = client(() => server.base);
+  await worker('POST', '/api/login', { username: config.staff.username, password: config.staff.password });
+  assert.equal((await worker('PATCH', `/api/users/${other.id}`, { role: 'owner' })).status, 403);
+  assert.equal((await call('PATCH', `/api/users/${other.id}`, { role: 'owner' })).status, 200);
+  assert.equal((await worker('GET', '/api/users')).status, 200);
+  for (const change of [{ password: secret() }, { active: false }, { role: 'staff' }]) assert.equal((await worker('PATCH', `/api/users/${first.id}`, change)).status, 403);
+  assert.equal((await call('PATCH', `/api/users/${first.id}`, { active: false })).status, 403);
+  assert.equal((await call('PATCH', `/api/users/${other.id}`, { active: false })).status, 200);
+  assert.equal((await worker('GET', '/api/items')).status, 401);
+  await server.stop();
+});

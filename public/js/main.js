@@ -5,6 +5,11 @@ import { dashboard } from './pages/dashboard.js';
 import { itemForm } from './pages/item-form.js';
 import { itemsPage } from './pages/items.js';
 import { stockPage } from './pages/stock.js';
+import { ordersPage, orderPage } from './pages/orders.js';
+import { billPage } from './pages/bill.js';
+import { reportsPage } from './pages/reports.js';
+import { missingPage } from './pages/missing.js';
+import { importPage } from './pages/import.js';
 import { listsPage } from './pages/lists.js';
 import { settingsPage } from './pages/settings.js';
 
@@ -13,7 +18,13 @@ const PAGES = {
   add: { page: itemForm, label: 'Add item', icon: 'add' },
   items: { page: itemsPage, label: 'All items', icon: 'items' },
   item: { page: itemForm, nav: 'items' },
+  import: { page: importPage, nav: 'items' },
+  missing: { page: missingPage, label: 'Missing parts', icon: 'missing' },
   stock: { page: stockPage, label: 'Stock in and out', icon: 'stock' },
+  orders: { page: ordersPage, label: 'Orders and bills', icon: 'orders' },
+  order: { page: orderPage, nav: 'orders' },
+  bill: { page: billPage, nav: 'orders' },
+  reports: { page: reportsPage, label: 'Reports', icon: 'reports' },
   lists: { page: listsPage, label: 'Lists', icon: 'lists' },
   settings: { page: settingsPage, label: 'Settings', icon: 'settings' },
 };
@@ -48,7 +59,8 @@ async function again(event) {
 
 function shell() {
   const nav = h('nav', { class: 'nav', 'aria-label': 'Menu' },
-    Object.entries(PAGES).filter(([, p]) => p.label).map(([key, p]) => h('a', { href: `#/${key}`, 'data-page': key, onclick: again }, icon(p.icon), p.label)));
+    Object.entries(PAGES).filter(([, p]) => p.label).map(([key, p]) => h('a', { href: `#/${key}`, 'data-page': key, onclick: again }, icon(p.icon), p.label, key === 'orders' ? h('span', { class: 'count', hidden: true }) : null)),
+    h('a', { href: '/shop', target: '_blank' }, icon('shop'), 'See website'));
   side = h('aside', { class: 'side' },
     h('div', { class: 'side-top' },
       h('div', { class: 'brand' }, h('strong', { id: 'shop' }, me.shop_name), h('span', null, 'Admin panel')),
@@ -68,6 +80,16 @@ async function logout() {
   await start();
 }
 
+/** New website orders, next to the menu entry. */
+async function showWaiting() {
+  try {
+    const { waiting } = await api('GET', '/api/orders/waiting');
+    const count = side.querySelector('.count');
+    count.textContent = waiting;
+    count.hidden = !waiting;
+  } catch { /* the page itself shows any problem */ }
+}
+
 const confirmLeave = () => ask({
   heading: 'Leave without saving?',
   message: 'What you typed on this page will be lost.',
@@ -79,6 +101,7 @@ async function show() {
   const { name, arg, params } = route();
   const mine = ++turn;
   side.classList.remove('open');
+  showWaiting();
   side.querySelectorAll('[data-page]').forEach((a) => {
     if (a.dataset.page === (PAGES[name].nav || name)) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
