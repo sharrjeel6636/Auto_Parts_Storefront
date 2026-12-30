@@ -51,7 +51,7 @@ async function query(url, sql) {
 
 // The app must see only the settings a test gives it, not ones from this computer or a .env file.
 const cleanEnv = () => ({
-  ...process.env, VERCEL: '', VERCEL_PROJECT_ID: '', SETUP_CODE: '', AWS_ENDPOINT_URL_S3: '', AWS_ACCESS_KEY_ID: '', AWS_SECRET_ACCESS_KEY: '',
+  ...process.env, VERCEL: '', VERCEL_PROJECT_ID: '', SETUP_CODE: '', AWS_ENDPOINT_URL_S3: '', AWS_ACCESS_KEY_ID: '', AWS_SECRET_ACCESS_KEY: '', S3_BUCKET: '',
   DB_PHOTO_LIMIT_MB: '', POSTGRES_URL: '', TRUST_PROXY: '',
 });
 
@@ -470,6 +470,18 @@ test('when database photo space is full, items can still be saved', async () => 
   assert.equal((await call('POST', `/api/items/${made.body.item.id}/photos`, jpeg)).status, 200);
   assert.equal((await call('POST', `/api/items/${made.body.item.id}/photos`, jpeg)).status, 507);
   assert.equal((await call('POST', `/api/items/${made.body.item.id}/stock`, { reason: 'purchase', quantity: 1 })).status, 200);
+  await server.stop();
+});
+
+test('storage keys without a bucket name leave photos in the database', async () => {
+  const url = await newDatabase();
+  const server = await launch(url, { AWS_ENDPOINT_URL_S3: 'http://127.0.0.1:9', AWS_ACCESS_KEY_ID: 'x', AWS_SECRET_ACCESS_KEY: 'x' });
+  const call = client(() => server.base);
+  await setUp(call);
+  const own = await starterIds(call);
+  const made = await call('POST', '/api/items', item({ part_id: own.backlight, brand_id: own.depo, country_id: own.taiwan, fitments: [{ model_id: own.corolla }] }));
+  assert.equal((await call('POST', `/api/items/${made.body.item.id}/photos`, jpeg)).status, 200);
+  assert.equal((await call('GET', '/api/storage')).body.kind, 'database');
   await server.stop();
 });
 

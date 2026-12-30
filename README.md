@@ -65,9 +65,10 @@ storage under the same name (see below).
 ## Photos
 
 Photos are shrunk in the browser and kept in the database (up to `DB_PHOTO_LIMIT_MB`,
-500 MB unless you change it). For a shop with many photos connect S3-compatible file
-storage, for example Neon Object Storage or Cloudflare R2: create a bucket and add these
-environment variables, then redeploy.
+500 MB unless you change it; a photo is about 150 KB). For a shop with many photos connect
+S3-compatible file storage, for example Neon Object Storage or Cloudflare R2: create a bucket,
+set these environment variables, then redeploy. File storage is used only when `S3_BUCKET` is
+set, because the Neon connection on Vercel may add the `AWS_` keys by itself.
 
 ```
 AWS_ENDPOINT_URL_S3=   AWS_ACCESS_KEY_ID=   AWS_SECRET_ACCESS_KEY=
