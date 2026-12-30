@@ -116,14 +116,16 @@ export async function itemForm({ user, arg, params, go, reload }) {
     const name = title({ part: byId('partNames', state.part_id)?.name, side: state.side, position: state.position });
     const samePlace = found.some((i) => i.side === state.side && (!i.position || !state.position || i.position === state.position));
     let tone = 'good';
-    let message = `${name} is not added yet. You can add it.`;
+    // When editing, the list holds the other items, not the one on screen.
+    let message = id ? `No other ${name} is in your list for this car. This is not a double.` : `${name} is not added yet. You can add it.`;
     if (found.some((i) => i.same)) {
       tone = 'bad';
       message = id ? `Another item with the same details is already added. Check that this is not a double.`
         : `${name} is already added. Do not add it again: open it and change its stock.`;
     } else if (samePlace) {
       tone = 'warn';
-      message = `${name} is already added with another brand or quality. Save only if this one is really different.`;
+      message = id ? `Another ${name} is also in your list, with a different brand or quality.`
+        : `${name} is already added with another brand or quality. Save only if this one is really different.`;
     } else if (!state.side && found.some((i) => i.side)) {
       tone = 'warn';
       message = 'Choose the side. Look at the list below so you do not add the same side twice.';
@@ -136,7 +138,7 @@ export async function itemForm({ user, arg, params, go, reload }) {
     sameBox.className = `same-box ${tone}`;
     sameBox.replaceChildren(
       h('strong', null, message),
-      h('p', { class: 'small' }, state.universal ? 'Already in your list as a universal part:' : 'Already in your list for this car:'),
+      h('p', { class: 'small' }, `${id ? 'Other items with this part name' : 'Already in your list'} ${state.universal ? 'as a universal part' : 'for this car'}:`),
       h('ul', null, found.map(row)));
   }
 
