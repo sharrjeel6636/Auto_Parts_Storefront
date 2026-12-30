@@ -10,6 +10,7 @@ const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { createApp, SECURITY_HEADERS } = require('./lib/app');
+const { databaseUrl } = require('./lib/db');
 
 const PUBLIC = path.join(__dirname, 'public');
 const TYPES = {
@@ -28,7 +29,7 @@ function publicFiles(dir = PUBLIC, prefix = '/') {
   return found;
 }
 
-if (!process.env.DATABASE_URL && !process.env.POSTGRES_URL) {
+if (!databaseUrl()) {
   console.log('\n  No database address. Make a file named .env with this line:');
   console.log('  DATABASE_URL=your Neon connection string\n');
   process.exit(1);

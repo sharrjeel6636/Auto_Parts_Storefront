@@ -506,3 +506,11 @@ test('vercel.json sends the same safety headers as the server', () => {
   const headers = Object.fromEntries(vercel.headers[0].headers.map((h) => [h.key, h.value]));
   assert.deepEqual(headers, SECURITY_HEADERS);
 });
+
+test('a database address added with a prefix is used too', async () => {
+  const database = await newDatabase();
+  const server = await launch('', { STORAGE_DATABASE_URL: database });
+  const call = client(() => server.base);
+  assert.equal((await call('GET', '/api/me')).body.needs_setup, true);
+  await server.stop();
+});
