@@ -51,7 +51,7 @@ async function query(url, sql) {
 
 // The app must see only the settings a test gives it, not ones from this computer or a .env file.
 const cleanEnv = () => ({
-  ...process.env, VERCEL: '', SETUP_CODE: '', AWS_ENDPOINT_URL_S3: '', AWS_ACCESS_KEY_ID: '', AWS_SECRET_ACCESS_KEY: '',
+  ...process.env, VERCEL: '', VERCEL_PROJECT_ID: '', SETUP_CODE: '', AWS_ENDPOINT_URL_S3: '', AWS_ACCESS_KEY_ID: '', AWS_SECRET_ACCESS_KEY: '',
   DB_PHOTO_LIMIT_MB: '', POSTGRES_URL: '', TRUST_PROXY: '',
 });
 
@@ -435,6 +435,16 @@ test('online, creating the owner needs the secret SETUP_CODE', async () => {
   r = await call('POST', '/api/setup', { ...config.owner, code }, from('203.0.113.6'));
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.match(r.headers.get('set-cookie'), /HttpOnly; SameSite=Strict.*Secure/);
+  await server.stop();
+
+  // No SETUP_CODE: the Vercel Project ID is the code. With SETUP_CODE, only SETUP_CODE counts.
+  const other = await newDatabase();
+  server = await launch(other, { VERCEL: '1', VERCEL_PROJECT_ID: 'prj_TestProjectId123', SETUP_CODE: code });
+  assert.equal((await call('POST', '/api/setup', { ...config.owner, code: 'prj_TestProjectId123' }, from('203.0.113.7'))).status, 403);
+  await server.stop();
+  server = await launch(other, { VERCEL: '1', VERCEL_PROJECT_ID: 'prj_TestProjectId123' });
+  assert.equal((await call('POST', '/api/setup', { ...config.owner, code: 'prj_wrong' }, from('203.0.113.8'))).status, 403);
+  assert.equal((await call('POST', '/api/setup', { ...config.owner, code: ' prj_TestProjectId123 ' }, from('203.0.113.8'))).status, 200);
   await server.stop();
 });
 

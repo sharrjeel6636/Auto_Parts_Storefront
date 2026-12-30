@@ -47,7 +47,7 @@ export function setupPage({ needsCode, done }) {
       field('User name', username, { hint: 'You will type this to log in' }),
       field('Password', password, { hint: 'At least 8 letters or numbers. Write it down somewhere safe.' }),
       field('Password again', again),
-      needsCode ? field('Setup code', code, { hint: 'The SETUP_CODE chosen when the app was put online' }) : null,
+      needsCode ? field('Setup code', code, { hint: 'From Vercel: Project Settings, General, Project ID. Or your own SETUP_CODE.' }) : null,
     ], 'Create account', async () => {
       if (password.value !== again.value) throw new Error('The two passwords are not the same.');
       await api('POST', '/api/setup', { shop_name: shop.value, name: person.value, username: username.value, password: password.value, code: code.value });

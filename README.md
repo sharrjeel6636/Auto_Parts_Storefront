@@ -15,11 +15,11 @@ It runs on **Vercel** (the app) and **Neon** (the database, PostgreSQL).
    project. Choose the **Singapore** region (the app runs there too; see `vercel.json`).
    Turn on a separate database branch for **Preview** deployments, so trying out changes
    never touches the shop's real data.
-3. In **Settings → Environment Variables** add `SETUP_CODE`: a secret of your own,
-   8 characters or more.
-4. In **Deployments**, redeploy the latest one.
-5. Open `https://YOUR-PROJECT.vercel.app/api/ping`. It should show `{"app":"autoparts-admin"}`.
-   Then open the main address and create the owner account using your setup code.
+3. In **Deployments**, redeploy the latest one.
+4. Open `https://YOUR-PROJECT.vercel.app/api/ping`. It should show `{"app":"autoparts-admin"}`.
+   Then open the main address and create the owner account. The **setup code** it asks for is
+   your Project ID (**Settings → General → Project ID**, starts with `prj_`). To use your own
+   code instead, add an environment variable `SETUP_CODE` (8 characters or more).
 
 The tables are created by themselves on the first visit, along with a starting set of
 categories, cars and brands that can all be changed.
